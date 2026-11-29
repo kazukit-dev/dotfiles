@@ -4,10 +4,14 @@ inputs:
   input:
     description: Name of the flake input to update
     required: true
-  min-release-days:
-    description: Skip the update when the new locked revision is younger than this many days
+  cooldown-days:
+    description: Lock the newest commit at least this many days old instead of the latest one (0 = latest; GitHub inputs only)
     required: false
     default: "0"
+  github-token:
+    description: GitHub token used to look up the cooldown commit
+    required: false
+    default: ${{ github.token }}
   pr-app-id:
     description: GitHub App ID for creating tokens
     required: true
@@ -34,14 +38,50 @@ runs:
           exit 1
         fi
         rev=$(jq -r ".nodes[\"$node_name\"].locked.rev // \"\"" flake.lock)
+        last_modified=$(jq -r ".nodes[\"$node_name\"].locked.lastModified // 0" flake.lock)
         echo "node=$node_name" >> "$GITHUB_OUTPUT"
         echo "rev=$rev" >> "$GITHUB_OUTPUT"
         echo "short-rev=${rev:0:7}" >> "$GITHUB_OUTPUT"
+        echo "last-modified=$last_modified" >> "$GITHUB_OUTPUT"
     - name: Update input
       shell: bash
       env:
         INPUT: ${{ inputs.input }}
-      run: nix flake update "$INPUT"
+        NODE: ${{ steps.before.outputs.node }}
+        COOLDOWN_DAYS: ${{ inputs.cooldown-days }}
+        GH_TOKEN: ${{ inputs.github-token }}
+      run: |
+        set -euo pipefail
+        if [ "$COOLDOWN_DAYS" -eq 0 ]; then
+          nix flake update "$INPUT"
+          exit 0
+        fi
+
+        src_type=$(jq -r ".nodes[\"$NODE\"].original.type // \"\"" flake.lock)
+        if [ "$src_type" != "github" ]; then
+          echo "::error::cooldown-days needs a github input, but '$INPUT' is type=$src_type"
+          exit 1
+        fi
+        pinned_rev=$(jq -r ".nodes[\"$NODE\"].original.rev // \"\"" flake.lock)
+        if [ -n "$pinned_rev" ]; then
+          echo "skip $INPUT: pinned to rev $pinned_rev"
+          exit 0
+        fi
+        owner=$(jq -r ".nodes[\"$NODE\"].original.owner" flake.lock)
+        repo=$(jq -r ".nodes[\"$NODE\"].original.repo" flake.lock)
+        ref=$(jq -r ".nodes[\"$NODE\"].original.ref // \"\"" flake.lock)
+
+        until=$(date -u -d "$COOLDOWN_DAYS days ago" +%Y-%m-%dT%H:%M:%SZ)
+        query="until=$until&per_page=1${ref:+&sha=$ref}"
+        sha=$(gh api "repos/$owner/$repo/commits?$query" --jq '.[0].sha // ""')
+        if [ -z "$sha" ]; then
+          echo "::notice::skip $INPUT: no commit in $owner/$repo older than $until"
+          exit 0
+        fi
+        echo "lock $INPUT to $sha (newest commit before $until)"
+        # Not `nix flake update`: it always takes the branch head. --override-input
+        # locks the given rev and keeps `original` as declared in flake.nix.
+        nix flake lock --override-input "$INPUT" "github:$owner/$repo/$sha"
     - name: Read locked rev (after)
       id: after
       shell: bash
@@ -54,6 +94,7 @@ runs:
         echo "rev=$rev" >> "$GITHUB_OUTPUT"
         echo "short-rev=${rev:0:7}" >> "$GITHUB_OUTPUT"
         echo "last-modified=$last_modified" >> "$GITHUB_OUTPUT"
+        echo "date=$(date -u -d "@$last_modified" +%Y-%m-%d)" >> "$GITHUB_OUTPUT"
     - name: Decide whether to proceed
       id: decide
       shell: bash
@@ -61,8 +102,9 @@ runs:
         INPUT: ${{ inputs.input }}
         OLD: ${{ steps.before.outputs.rev }}
         NEW: ${{ steps.after.outputs.rev }}
-        MIN_DAYS: ${{ inputs.min-release-days }}
-        LAST: ${{ steps.after.outputs.last-modified }}
+        OLD_LAST: ${{ steps.before.outputs.last-modified }}
+        NEW_LAST: ${{ steps.after.outputs.last-modified }}
+        COOLDOWN_DAYS: ${{ inputs.cooldown-days }}
       run: |
         set -euo pipefail
         if [ "$OLD" = "$NEW" ]; then
@@ -71,14 +113,10 @@ runs:
           exit 0
         fi
 
-        if [ "$MIN_DAYS" -gt 0 ]; then
-          NOW=$(date +%s)
-          AGE_DAYS=$(( (NOW - LAST) / 86400 ))
-          if [ "$AGE_DAYS" -lt "$MIN_DAYS" ]; then
-            echo "skip $INPUT: age=${AGE_DAYS}d < min=${MIN_DAYS}d"
-            echo "proceed=false" >> "$GITHUB_OUTPUT"
-            exit 0
-          fi
+        if [ "$COOLDOWN_DAYS" -gt 0 ] && [ "$NEW_LAST" -le "$OLD_LAST" ]; then
+          echo "skip $INPUT: cooldown commit $NEW is not newer than the locked $OLD"
+          echo "proceed=false" >> "$GITHUB_OUTPUT"
+          exit 0
         fi
 
         echo "proceed=true" >> "$GITHUB_OUTPUT"
@@ -111,7 +149,7 @@ runs:
         body: |
           ## Updated input
 
-          - **${{ inputs.input }}**: `${{ steps.before.outputs.short-rev }}` → `${{ steps.after.outputs.short-rev }}`
+          - **${{ inputs.input }}**: `${{ steps.before.outputs.short-rev }}` → `${{ steps.after.outputs.short-rev }}` (committed ${{ steps.after.outputs.date }}, cooldown ${{ inputs.cooldown-days }} days)
 
           <details>
           <summary>flake.lock diff</summary>
