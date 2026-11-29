@@ -2,6 +2,10 @@
 
 Personal dotfiles configuration managed with Nix, nix-darwin, and home-manager.
 
+> [!WARNING]
+> On a machine that still runs Determinate Nix, do not run `nix run .#switch` before following [Migrate from Determinate Nix to upstream Nix](docs/migrate-to-upstream-nix.md).
+> nix-darwin now manages `/etc/nix/nix.conf`, which conflicts with Determinate's and aborts the activation.
+
 ## Overview
 
 This repository provides a declarative and reproducible development environment configuration for macOS using:
@@ -12,10 +16,10 @@ This repository provides a declarative and reproducible development environment 
 
 ## Initial setup
 
-1. Install [Determinate Nix](https://github.com/DeterminateSystems/nix-installer):
+1. Install Nix with the [official Nix installer](https://github.com/NixOS/nix-installer):
 
    ```sh
-   curl -fsSL https://install.determinate.systems/nix | sh -s -- install
+   curl -sSfL https://channels.nixos.org/nix-latest/nix-installer | sh -s -- install --enable-flakes
    ```
 
 2. Clone this repository:
@@ -25,18 +29,24 @@ This repository provides a declarative and reproducible development environment 
     git clone git@github.com:kazukit-dev/dotfiles.git > ~/ghq/github.com/kazukit-dev/
     ```
 
-3. Apply the nix-darwin configuration:
+3. Move the installer's Nix configuration aside so that nix-darwin can manage it:
 
    ```sh
-   sudo nix run nix-darwin -- switch --flake .#<hostname>
+   sudo mv /etc/nix/nix.conf /etc/nix/nix.conf.before-nix-darwin
    ```
 
-4. Enable 1Password SSH agent:
+4. Apply the nix-darwin configuration:
+
+   ```sh
+   sudo nix --extra-experimental-features "nix-command flakes" run nix-darwin -- switch --flake .#<hostname>
+   ```
+
+5. Enable 1Password SSH agent:
 
    Open 1Password > Settings > Developer and enable "Use the SSH agent".
    This allows SSH keys stored in 1Password to be used for Git signing and SSH authentication.
 
-5. Setup git signing key:
+6. Setup git signing key:
 
    ```sh
    ./scripts/setup-git-signing-key.sh

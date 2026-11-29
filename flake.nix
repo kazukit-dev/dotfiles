@@ -45,7 +45,6 @@
     # Left unpinned on purpose: nix-homebrew#131 is worked around in
     # nix/darwin/homebrew.nix (autoUpdate = false) instead of pinning an old brew.
     nix-homebrew.url = "github:zhaofengli/nix-homebrew";
-    determinate.url = "https://flakehub.com/f/DeterminateSystems/determinate/3";
     flake-parts.url = "github:hercules-ci/flake-parts";
     agent-skills.url = "github:Kyure-A/agent-skills-nix";
 
@@ -229,7 +228,6 @@
           inputs.nix-darwin.lib.darwinSystem {
             inherit system;
             modules = [
-              inputs.determinate.darwinModules.default
               inputs.nix-homebrew.darwinModules.nix-homebrew
               {
                 nix-homebrew = {

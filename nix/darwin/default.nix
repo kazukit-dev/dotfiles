@@ -27,23 +27,30 @@
     enableBashCompletion = false;
   };
 
-  # Configure Determinate Nix with automatic garbage collection
-  determinateNix = {
-    enable = true;
-    determinateNixd = {
-      garbageCollector.strategy = "automatic";
-    };
-    customSettings = {
-      extra-trusted-substituters = [
+  nix = {
+    settings = {
+      # Not left to the flake's nixConfig alone: that applies only to commands
+      # run against this flake and asks for confirmation first.
+      experimental-features = [
+        "nix-command"
+        "flakes"
+      ];
+      substituters = [
         "https://kazukit.cachix.org"
         "https://nix-community.cachix.org"
         "https://cache.numtide.com"
       ];
-      extra-trusted-public-keys = [
+      trusted-public-keys = [
         "kazukit.cachix.org-1:pL0zV9aaRVYz0wdxKhfwFXISwTDb10wK7hxbuaxL93Q="
         "nix-community.cachix.org-1:mB9FSh9qf2dCimDSUo8Zy7bkq5CX+/rkCWyvRCYg3Fs="
         "niks3.numtide.com-1:DTx8wZduET09hRmMtKdQDxNNthLQETkc/yaX7M4qK0g="
       ];
+      always-allow-substitutes = true;
     };
+    gc = {
+      automatic = true;
+      options = "--delete-older-than 14d";
+    };
+    optimise.automatic = true;
   };
 }
