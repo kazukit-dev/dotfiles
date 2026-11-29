@@ -23,6 +23,28 @@ _: {
         exporter.otlp-grpc.endpoint = "http://localhost:4317";
         log_user_prompt = false;
       };
+
+      # env_vars を外さない。Codex は stdio の MCP サーバーに HOME や PATH など最低限の変数しか渡さず、
+      # NPM_CONFIG_* が届かないと npx が ~/.npm と ~/.npmrc を使う
+      mcp_servers =
+        let
+          npmEnvVars = [
+            "NPM_CONFIG_CACHE"
+            "NPM_CONFIG_USERCONFIG"
+          ];
+        in
+        {
+          chrome-devtools = {
+            command = "npx";
+            args = [ "chrome-devtools-mcp@latest" ];
+            env_vars = npmEnvVars;
+          };
+          playwright = {
+            command = "npx";
+            args = [ "@playwright/mcp@latest" ];
+            env_vars = npmEnvVars;
+          };
+        };
     };
   };
 }
