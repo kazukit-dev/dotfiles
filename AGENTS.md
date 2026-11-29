@@ -4,6 +4,8 @@ See @README.md for project overview, architecture, and available commands.
 
 ## Convention
 
+- Commit straight to `main` and push with `git push origin main`. The admin bypass on the pull-request and status-check rulesets allows it. Open a pull request only when asked or when the change needs review. Never force push.
+
 - Pin action versions to commit SHAs using `pinact`:
   ```sh
   nix run nixpkgs#pinact
