@@ -37,6 +37,7 @@
       ],
       "allowUnixSockets": [
         "/private/var/run/nix-daemon.socket",
+        "/nix/var/nix/daemon-socket/socket",
         "~/Library/Group Containers/2BUA8C4S2C.com.1password/t/agent.sock",
         "~/.config/herdr/herdr.sock"
       ],
