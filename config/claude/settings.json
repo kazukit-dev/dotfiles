@@ -9,7 +9,9 @@
       "Read(~/.aws/**)"
     ],
     "ask": [
-      "Bash(git push *)",
+      "Bash(git push -f*)",
+      "Bash(git push * -f*)",
+      "Bash(git push *--force*)",
       "Bash(gh pr create *)",
       "Bash(gh pr merge *)",
       "Bash(git reset --hard *)",
@@ -31,12 +33,12 @@
         "flakehub.com",
         "api.flakehub.com",
         "flake-archives.flakehub.com",
+        "channels.nixos.org",
         "registry.npmjs.org",
         "pypi.org",
         "files.pythonhosted.org"
       ],
       "allowUnixSockets": [
-        "/private/var/run/nix-daemon.socket",
         "/nix/var/nix/daemon-socket/socket",
         "~/Library/Group Containers/2BUA8C4S2C.com.1password/t/agent.sock",
         "~/.config/herdr/herdr.sock"
