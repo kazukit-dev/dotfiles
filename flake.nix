@@ -18,8 +18,14 @@
     # Not nixos-unstable from GitHub: that would lock revisions with no cooldown.
     # Determinate's nixpkgs-weekly only ships revisions public for 7+ days.
     nixpkgs.url = "https://flakehub.com/f/DeterminateSystems/nixpkgs-weekly/0.1";
-    treefmt-nix.url = "github:numtide/treefmt-nix";
-    git-hooks-nix.url = "github:cachix/git-hooks.nix";
+    treefmt-nix = {
+      url = "github:numtide/treefmt-nix";
+      inputs.nixpkgs.follows = "nixpkgs";
+    };
+    git-hooks-nix = {
+      url = "github:cachix/git-hooks.nix";
+      inputs.nixpkgs.follows = "nixpkgs";
+    };
     home-manager = {
       url = "github:nix-community/home-manager";
       inputs.nixpkgs.follows = "nixpkgs";
@@ -46,7 +52,10 @@
     # nix/darwin/homebrew.nix (autoUpdate = false) instead of pinning an old brew.
     nix-homebrew.url = "github:zhaofengli/nix-homebrew";
     flake-parts.url = "github:hercules-ci/flake-parts";
-    agent-skills.url = "github:Kyure-A/agent-skills-nix";
+    agent-skills = {
+      url = "github:Kyure-A/agent-skills-nix";
+      inputs.nixpkgs.follows = "nixpkgs";
+    };
 
     ast-grep-skills = {
       url = "github:ast-grep/agent-skill";
