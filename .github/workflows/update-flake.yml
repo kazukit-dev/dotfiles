@@ -41,7 +41,6 @@ jobs:
       - uses: ./.github/actions/update-flake
         with:
           input: ${{ matrix.input }}
-          min-release-days: "3"
           pr-app-id: ${{ vars.PULL_REQUEST_APP_ID }}
           pr-app-private-key: ${{ secrets.PULL_REQUEST_APP_PRIVATE_KEY }}
           auto-merge: "true"
