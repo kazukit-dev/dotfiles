@@ -32,7 +32,6 @@
         "flakehub.com",
         "api.flakehub.com",
         "flake-archives.flakehub.com",
-        "channels.nixos.org",
         "registry.npmjs.org",
         "pypi.org",
         "files.pythonhosted.org"

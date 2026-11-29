@@ -46,6 +46,11 @@
         "niks3.numtide.com-1:DTx8wZduET09hRmMtKdQDxNNthLQETkc/yaX7M4qK0g="
       ];
       always-allow-substitutes = true;
+      # Not `true`: llm-agents' claude-code sets __noChroot for macOS's ICU
+      # data, so a local build of it would fail under the strict sandbox.
+      sandbox = "relaxed";
+      flake-registry = "";
+      accept-flake-config = false;
     };
     gc = {
       automatic = true;

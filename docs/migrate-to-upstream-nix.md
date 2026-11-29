@@ -26,7 +26,7 @@ Run all commands from `~/ghq/github.com/kazukit-dev/dotfiles`.
 1. Uninstall nix-darwin ([nix-darwin: Uninstalling](https://github.com/nix-darwin/nix-darwin#uninstalling)):
 
    ```sh
-   sudo nix --extra-experimental-features "nix-command flakes" run nix-darwin#darwin-uninstaller
+   sudo nix --extra-experimental-features "nix-command flakes" run github:nix-darwin/nix-darwin#darwin-uninstaller
    ```
 
    Uninstall nix-darwin before Nix. The uninstaller needs Nix and the network, and removing Nix first breaks both (see [Recovery](#recovery)).
@@ -97,7 +97,7 @@ Run all commands from `~/ghq/github.com/kazukit-dev/dotfiles`.
 1. Uninstall nix-darwin, then upstream Nix, and reboot:
 
    ```sh
-   sudo nix --extra-experimental-features "nix-command flakes" run nix-darwin#darwin-uninstaller
+   sudo nix --extra-experimental-features "nix-command flakes" run github:nix-darwin/nix-darwin#darwin-uninstaller
    sudo /nix/nix-installer uninstall
    sudo reboot
    ```
@@ -112,7 +112,7 @@ Run all commands from `~/ghq/github.com/kazukit-dev/dotfiles`.
 
    ```sh
    git checkout <commit before the migration>
-   sudo nix run nix-darwin -- switch --flake .#gabi
+   sudo nix run github:nix-darwin/nix-darwin -- switch --flake .#gabi
    ```
 
 ## Recovery
