@@ -9,7 +9,9 @@
       "Read(~/.aws/**)"
     ],
     "ask": [
-      "Bash(git push *)",
+      "Bash(git push -f*)",
+      "Bash(git push * -f*)",
+      "Bash(git push *--force*)",
       "Bash(gh pr create *)",
       "Bash(gh pr merge *)",
       "Bash(git reset --hard *)",
