@@ -26,16 +26,45 @@ pane="$(bash "$config_dir/scripts/apply-layout.sh" team | jq -r \
 # 作った直後のペインはシェルのプロンプトが出ておらず agent start が失敗するので、少し待って再試行する。
 # フォルダの信頼確認などで承認待ちになると agent start は失敗を返すが、agent は起動して
 # 名前も付いているので、名前が引けたら起動できたとみなす
+start_leader() {
+  local retry=$1 out
+  shift
+  for _ in $(seq 1 20); do
+    out="$(herdr agent start "$(name leader)" --kind claude --pane "$pane" ${1+"$@"} 2>&1)" || true
+    if herdr agent get "$(name leader)" >/dev/null 2>&1; then
+      return 0
+    fi
+    # busy-only では、ペインがまだ空いていないとき以外は再試行しない。herdr は起動した
+    # agent がすぐ終了しても既定の 30 秒の待ち時間が切れるまで待つので、毎回終了する
+    # 起動を再試行すると、その待ち時間が試行の回数だけ重なる
+    if [ "$retry" = busy-only ]; then
+      case "$(jq -r '.error.code? // empty' <<<"$out" 2>/dev/null || true)" in
+      agent_pane_busy | agent_pane_unavailable) ;;
+      *) return 1 ;;
+      esac
+    fi
+    sleep 0.5
+  done
+  return 1
+}
+
+# $PWD だけで判定しない。apply-layout.sh は HERDR_ACTIVE_PANE_CWD があればそれを leader のペインの cwd にする
+leader_cwd="${HERDR_ACTIVE_PANE_CWD:-$PWD}"
 started=false
-for _ in $(seq 1 20); do
-  herdr agent start "$(name leader)" --kind claude --pane "$pane" >/dev/null 2>&1 || true
-  if herdr agent get "$(name leader)" >/dev/null 2>&1; then
+# HEAD も確かめる。コミットのないリポジトリでは claude --worktree が起動しない
+if [ "$(git -C "$leader_cwd" rev-parse --is-inside-work-tree 2>/dev/null)" = true ] &&
+  git -C "$leader_cwd" rev-parse --verify -q HEAD >/dev/null; then
+  # worktree の名前を claude に任せない。再試行で claude が 2 回起動すると、名前のない
+  # worktree はそのたびに作られる。同じ名前なら既存の worktree が再利用される
+  if start_leader busy-only -- --worktree "$(name leader)"; then
     started=true
-    break
+  else
+    # 信頼していないフォルダでは claude --worktree は信頼の確認を出さずに終了するので、
+    # 確認を出せるふつうの起動に切り替える
+    echo "notice: could not start the leader in a worktree; starting it on the main checkout this time" >&2
   fi
-  sleep 0.5
-done
-$started || {
+fi
+$started || start_leader any || {
   echo "failed to start leader" >&2
   exit 1
 }
