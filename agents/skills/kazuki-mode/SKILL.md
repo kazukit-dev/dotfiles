@@ -21,7 +21,7 @@ kazuki がコードを書くときに意識している原則は、principle 系
 | `principle-testing` | 振る舞いを検証する、変化しないテストを書く。テストダブルは極力使わない。ユニットテストを最も多くする |
 | `principle-bug-fixing` | 症状ではなく原因を直す。同じ原因を持つ箇所も直す。再現テストで捉えてから直す |
 | `principle-functional-programming` | 業務のモデルを型で表し、純粋関数で状態を遷移させる。I/O は端に寄せ、依存はカリー化で注入する |
-| `principle-code-comment` | コメントには Why not だけを書く。How はコード、What はテスト、Why はコミットログに置く |
+| `principle-code-comment` | コメントは原則として書かず、書くのは Why not だけにする |
 
 ## 作業ごとに読む原則
 
