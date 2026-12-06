@@ -54,7 +54,8 @@
         "~/.local/share/pnpm/store",
         "~/.cache/bun",
         "~/.cache/uv",
-        "~/.local/share/uv"
+        "~/.local/share/uv",
+        "~/.local/state/agent-feedback"
       ],
       "allowRead": ["~/.ssh/config", "~/.ssh/known_hosts"]
     }
