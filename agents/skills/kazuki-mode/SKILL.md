@@ -5,7 +5,7 @@ description: |-
   コードを書く・実装する・修正する・バグを直す・リファクタリングする・テストを書く・レビューするなど、コードに関わる作業をするときは必ずこのスキルを使うこと。「kazuki-mode で」「いつもの原則で」と言われたときにも使う。
 metadata:
   author: kazukit
-  version: 0.3.0
+  version: 0.4.0
 ---
 
 # Kazuki Mode
@@ -20,7 +20,6 @@ kazuki がコードを書くときに意識している原則は、principle 系
 |---|---|
 | `principle-testing` | 振る舞いを検証する、変化しないテストを書く。テストダブルは極力使わない。ユニットテストを最も多くする |
 | `principle-bug-fixing` | 症状ではなく原因を直す。同じ原因を持つ箇所も直す。再現テストで捉えてから直す |
-| `principle-functional-programming` | 業務のモデルを型で表し、純粋関数で状態を遷移させる。I/O は端に寄せ、依存はカリー化で注入する |
 | `principle-code-comment` | コメントは原則として書かず、書くのは Why not だけにする |
 
 ## 作業ごとに読む原則
@@ -30,19 +29,10 @@ kazuki がコードを書くときに意識している原則は、principle 系
 
 | 作業 | 読む原則 |
 |---|---|
-| 実装する（新しい処理、機能追加、仕様変更）・リファクタリングする | `principle-functional-programming`、`principle-testing`、`principle-code-comment` |
+| 実装する（新しい処理、機能追加、仕様変更）・リファクタリングする | `principle-testing`、`principle-code-comment` |
 | バグを直す | `principle-bug-fixing`、`principle-testing`、`principle-code-comment` |
 | テストを書く・直す | `principle-testing`、`principle-code-comment` |
 | コードをレビューする | 対象に応じて上の行から選ぶ。テストコードだけなら `principle-testing`、コメントだけなら `principle-code-comment` |
-
-`principle-functional-programming` は、対象のプロジェクトがクラスを中心に書かれている場合は関数型の書き方を持ち込まない、と自身で定めている。読み込んだうえで、その判断に従う。
-
-## React のコードを書くとき
-
-`principle-functional-programming` の書き方と React の書き方が食い違うときは、次のように線を引く。
-React のコンポーネントと hooks では、React の制約と慣習に従う。依存注入のためだけに hooks や context をカリー化へ置き換えない。
-業務の型や状態遷移は、可能な範囲で React から独立した純粋関数にする。
-プロジェクトの既存の書き方を最優先にするのは、「原則どうしの優先順位」のとおり。
 
 ## 日本語で書くとき
 
@@ -65,8 +55,7 @@ React のコンポーネントと hooks では、React の制約と慣習に従�
 | 作業 | 主にする形式 | 差し込む項目 |
 |---|---|---|
 | バグ修正 | `principle-bug-fixing` の「報告」 | 追加したテストのユニットとインテグレーションの別（`principle-testing`） |
-| リファクタリング | `principle-functional-programming` の「リファクタリングを頼まれたとき」の4点 | 追加・実行したテストの一覧と結果（`principle-testing`） |
-| 実装（新しい処理、機能追加、仕様変更） | 次の4点: 変更の要点（コードの差分か主要部分）、変更の内容と理由、呼び出し側への影響、追加したテストの一覧（ユニットとインテグレーションの別）と実行結果 | なし |
+| 実装（新しい処理、機能追加、仕様変更）・リファクタリング | 次の4点: 変更の要点（コードの差分か主要部分）、変更の内容と理由、呼び出し側への影響、追加したテストの一覧（ユニットとインテグレーションの別）と実行結果 | なし |
 | テストを書く | `principle-testing` の報告 | なし |
 | レビュー | 対象の原則のレビュー出力 | 複数の原則にまたがる場合は、原則ごとの節、全体の要約、前提と質問の順に並べる。各原則の出力にある仕様の確認点などは、最後の「前提と質問」にまとめる |
 
