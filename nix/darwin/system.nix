@@ -133,6 +133,16 @@ _: {
         location = "~/Pictures/Screenshots";
         type = "png";
       };
+
+      # --------------------------------------------------------------------------
+      # App menu shortcuts
+      # --------------------------------------------------------------------------
+      CustomUserPreferences = {
+        "com.mitchellh.ghostty".NSUserKeyEquivalents = {
+          # "\0" removes ⌘H, which fired by accident while typing herdr's ctrl+j h
+          "Hide Ghostty" = "\\0";
+        };
+      };
     };
   };
 }
