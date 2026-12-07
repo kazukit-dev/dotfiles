@@ -19,10 +19,13 @@ metadata:
 dir=$(mktemp -d "${TMPDIR:-/tmp}/duel.XXXXXX")
 pane=$(herdr pane split --current --direction right --cwd "$PWD" --no-focus | jq -r .result.pane.pane_id)
 # Claude Code から呼んだとき
-herdr agent start duel-codex --kind codex --pane "$pane" -- -m gpt-6.2-sol -c model_reasoning_effort=high
+peer=duel-codex; herdr agent start "$peer" --kind codex --pane "$pane" -- -m gpt-6.2-sol -c model_reasoning_effort=high
 # Codex から呼んだとき
-herdr agent start duel-claude --kind claude --pane "$pane" -- --model opus --effort high
+peer=duel-claude; herdr agent start "$peer" --kind claude --pane "$pane" -- --model opus --effort high
+echo "$dir $pane $peer"
 ```
+
+シェルの変数は次の呼び出しに残らないので、表示した `dir`、`pane`、`peer` の値を、後のコマンドに実際の値で書く。
 
 ## 手順
 
@@ -30,19 +33,19 @@ herdr agent start duel-claude --kind claude --pane "$pane" -- --model opus --eff
 2. 相手に案を書かせる。返事は待たない
 
    ```sh
-   herdr agent prompt duel-codex "$dir/topic.md を読み、案を $dir/theirs.md に書く。実装の題目なら差分も案に書く。$dir のほかのファイルは読まず、リポジトリは変えない"
+   herdr agent prompt "$peer" "$dir/topic.md を読み、案を $dir/theirs.md に書く。実装の題目なら差分も案に書く。$dir のほかのファイルは読まず、リポジトリは変えない"
    ```
 
-3. 相手の案を見ずに、同じ形で自分の案を `$dir/ours.md` に書き、相手を待つ（`herdr agent wait duel-codex --timeout 1800000`）
+3. 相手の案を見ずに、同じ形で自分の案を `$dir/ours.md` に書き、相手を待つ（`herdr agent wait "$peer" --timeout 1800000`）
 4. 互いに批評する。相手には `ours.md` を基準ごとに批評させて `$dir/critique-of-ours.md` に、自分は `theirs.md` を批評して `$dir/critique-of-theirs.md` に書く
 
    ```sh
-   herdr agent prompt duel-codex "$dir/ours.md を $dir/topic.md の基準ごとに批評し、$dir/critique-of-ours.md に書く" --wait --timeout 1800000
+   herdr agent prompt "$peer" "$dir/ours.md を $dir/topic.md の基準ごとに批評し、$dir/critique-of-ours.md に書く" --wait --timeout 1800000
    ```
 
 5. 基準ごとに判定し、よいほうを採る。自分の案を採るなら、解消していない相手の指摘を書く。負けた案のよい点は、矛盾しないときだけ取り込む
 6. `herdr pane close "$pane"` で相手を閉じ、採った案を進める。実装なら差分を当ててテストを通す
 
-相手がファイルを書いていなければ、`herdr agent read duel-codex --source recent-unwrapped --lines 400` で出力を読む。
+相手を待ったあとは、頼んだファイルが書かれたかを確かめてから次に進む。なければ `herdr agent get "$peer"` と `herdr agent read "$peer" --source recent-unwrapped --lines 400` で状態と出力を見る。
 
 **報告:** 題目、2案の要約、批評の要点、基準ごとの判定、採った案と取り込んだ点。

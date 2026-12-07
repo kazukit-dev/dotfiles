@@ -19,10 +19,13 @@ metadata:
 dir=$(mktemp -d "${TMPDIR:-/tmp}/consult.XXXXXX")
 pane=$(herdr pane split --current --direction right --cwd "$PWD" --no-focus | jq -r .result.pane.pane_id)
 # Claude Code から呼んだとき
-herdr agent start consult-codex --kind codex --pane "$pane" -- -m gpt-6.2-sol -c model_reasoning_effort=high
+peer=consult-codex; herdr agent start "$peer" --kind codex --pane "$pane" -- -m gpt-6.2-sol -c model_reasoning_effort=high
 # Codex から呼んだとき
-herdr agent start consult-claude --kind claude --pane "$pane" -- --model opus --effort high
+peer=consult-claude; herdr agent start "$peer" --kind claude --pane "$pane" -- --model opus --effort high
+echo "$dir $pane $peer"
 ```
+
+シェルの変数は次の呼び出しに残らないので、表示した `dir`、`pane`、`peer` の値を、後のコマンドに実際の値で書く。
 
 ## 手順
 
@@ -30,12 +33,12 @@ herdr agent start consult-claude --kind claude --pane "$pane" -- --model opus --
 2. 意見を書かせる
 
    ```sh
-   herdr agent prompt consult-codex "$dir/request.md を読み、指摘ごとに問題、根拠、提案を $dir/opinion.md に書く。リポジトリは変えない" --wait --timeout 1800000
+   herdr agent prompt "$peer" "$dir/request.md を読み、指摘ごとに問題、根拠、提案を $dir/opinion.md に書く。リポジトリは変えない" --wait --timeout 1800000
    ```
 
 3. 根拠を自分で確かめられた指摘だけを採り、反映する
 4. `herdr pane close "$pane"` で相手を閉じる
 
-相手がファイルを書いていなければ、`herdr agent read consult-codex --source recent-unwrapped --lines 400` で出力を読む。
+相手を待ったあとは、頼んだファイルが書かれたかを確かめてから次に進む。なければ `herdr agent get "$peer"` と `herdr agent read "$peer" --source recent-unwrapped --lines 400` で状態と出力を見る。
 
 **報告:** 相談した内容、指摘ごとの採否と理由、反映したこと。
