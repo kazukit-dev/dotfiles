@@ -55,6 +55,6 @@ This repository provides a declarative and reproducible development environment 
    ```
 ## Available Nix Apps
 
-- `nix run .#switch` - Build the nix-darwin and home-manager configuration, show the package diff with nvd, and apply it after you confirm
+- `nix run .#switch` - Build the nix-darwin and home-manager configuration, show the package diff, and apply it after you confirm (via `nh darwin switch --ask`)
 - `nix run .#update` - Update flake.lock dependencies
 - `nix run .#secrets` - Scan repository for hardcoded secrets using gitleaks

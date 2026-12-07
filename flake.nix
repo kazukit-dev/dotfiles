@@ -171,30 +171,10 @@
           apps = {
             switch = {
               type = "app";
-              meta.description = "Build, show the package diff with nvd, then apply the nix-darwin configuration";
+              meta.description = "Build, show the package diff with nh, then apply the nix-darwin configuration";
               program = toString (
                 pkgs.writeShellScript "switch" ''
-                  set -euo pipefail
-                  system=$(nix build --no-link --print-out-paths ".#darwinConfigurations.gabi.system")
-                  ${pkgs.nvd}/bin/nvd diff /run/current-system "$system"
-
-                  # Keep the prompt: with a cached sudo credential, the switch
-                  # would start before the diff above has been read.
-                  if ! read -r -p "Apply? [y/N] " answer </dev/tty; then
-                    answer=""
-                  fi
-                  case "$answer" in
-                    y | Y) ;;
-                    *)
-                      echo "Not applied."
-                      exit 0
-                      ;;
-                  esac
-
-                  # Not `nix run nix-darwin`: that resolves nix-darwin through the
-                  # flake registry instead of the revision pinned in flake.lock.
-                  sudo "$system/sw/bin/darwin-rebuild" switch --flake ".#gabi"
-                  echo "Done!"
+                  exec ${pkgs.nh}/bin/nh darwin switch --ask --hostname gabi .
                 ''
               );
             };

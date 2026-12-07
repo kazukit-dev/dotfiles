@@ -27,6 +27,16 @@
     enableBashCompletion = false;
   };
 
+  # Replaces nix.gc: nh clean also removes old home-manager generations and
+  # gcroots such as result symlinks, which nix-collect-garbage leaves alone.
+  programs.nh = {
+    enable = true;
+    clean = {
+      enable = true;
+      extraArgs = "--keep-since 14d";
+    };
+  };
+
   nix = {
     settings = {
       # Not left to the flake's nixConfig alone: that applies only to commands
@@ -51,10 +61,6 @@
       sandbox = "relaxed";
       flake-registry = "";
       accept-flake-config = false;
-    };
-    gc = {
-      automatic = true;
-      options = "--delete-older-than 14d";
     };
     optimise.automatic = true;
   };
