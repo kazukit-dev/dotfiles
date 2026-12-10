@@ -1,4 +1,9 @@
-{ lib, ... }:
+{
+  lib,
+  pkgs,
+  inputs,
+  ...
+}:
 {
 
   programs.agent-skills = {
@@ -60,6 +65,25 @@
       ];
 
       explicit = {
+        rex = {
+          from = "mizchi";
+          path = "rex";
+          packages =
+            map
+              (
+                name:
+                pkgs.writeShellScriptBin "rex-${name}" ''
+                  exec ${pkgs.nodejs_24}/bin/node ${inputs.mizchi-skills}/rex/scripts/${name}.mts "$@"
+                ''
+              )
+              [
+                "status"
+                "pane"
+                "preview"
+                "brief"
+              ];
+        };
+
         empirical-prompt-tuning = {
           from = "mizchi";
           path = "empirical-prompt-tuning";
