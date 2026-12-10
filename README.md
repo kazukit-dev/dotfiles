@@ -61,7 +61,7 @@ This repository provides a declarative and reproducible development environment 
 
 ## Rex settings
 
-Apply `UDEV Gothic 35NFLG` at 18pt and the `Kanagawa Dragon` theme from Ghostty:
+Apply `UDEV Gothic 35NFLG` at 18pt and the `Kanagawa Dragon` theme defined in `config/rex/themes/Kanagawa Dragon`:
 
 ```sh
 rex -C gabi do ./config/rex/settings.lua
