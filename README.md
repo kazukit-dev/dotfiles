@@ -58,3 +58,19 @@ This repository provides a declarative and reproducible development environment 
 - `nix run .#switch` - Build the nix-darwin and home-manager configuration, show the package diff, and apply it after you confirm (via `nh darwin switch --ask`)
 - `nix run .#update` - Update flake.lock dependencies
 - `nix run .#secrets` - Scan repository for hardcoded secrets using gitleaks
+
+## Rex settings
+
+Apply `UDEV Gothic 35NFLG` at 18pt and the `Kanagawa Dragon` theme from Ghostty:
+
+```sh
+rex -C gabi do ./config/rex/settings.lua
+```
+
+After applying home-manager, the same file is available at `~/.config/rex/settings.lua`:
+
+```sh
+rex -C gabi do ~/.config/rex/settings.lua
+```
+
+Enable Remote Control in Rex's Settings > General > Client Info before running the script.

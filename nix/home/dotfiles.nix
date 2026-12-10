@@ -27,6 +27,7 @@ in
     "cspell".source = mkLink "config/cspell";
     # Ghostty
     "ghostty".source = mkLink "config/ghostty";
+    "rex".source = mkLink "config/rex";
     # Zsh
     "zsh".source = mkLink "config/zsh";
     # Git
