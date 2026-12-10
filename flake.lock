@@ -117,11 +117,11 @@
     "context7-skills": {
       "flake": false,
       "locked": {
-        "lastModified": 1796555275,
-        "narHash": "sha256-8Z1WyAY2u62fBu7EaldQ7Uy/vXFwSoPqn7ELVVIzBTI=",
+        "lastModified": 1796902965,
+        "narHash": "sha256-cTOz6fsQsm7eIO4L3q+T10ppldCJ66pdJOP9Yo4b2wM=",
         "owner": "upstash",
         "repo": "context7",
-        "rev": "1a77754d9e40ecf82849bd55bd5917dc2116cf1c",
+        "rev": "00ff8ebcb383708959c9a112b3a7acf897cd7196",
         "type": "github"
       },
       "original": {
