@@ -28,6 +28,7 @@
       "google-chrome"
       # Terminal
       "ghostty"
+      "rex-app"
       # Note
       "obsidian"
       # Utilities
