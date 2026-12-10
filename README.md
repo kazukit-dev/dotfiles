@@ -74,3 +74,24 @@ rex -C gabi do ~/.config/rex/settings.lua
 ```
 
 Enable Remote Control in Rex's Settings > General > Client Info before running the script.
+
+`config/rex/.luarc.json` loads local LuaLS types for Rex configuration APIs and the 231 client actions reported by Rex.app 1.0.0. Editing these files in Neovim provides API completion; `rex.client.queue` also checks action names and arguments. Update `config/rex/types/rex.lua` when using actions introduced by a newer Rex version.
+
+Customize commands and shortcuts in `config/rex/init.lua`. For example, add this to split right with Cmd+D:
+
+```lua
+rex.bind("cmd+d", "pane.split", { direction = "right" })
+```
+
+After `~/.config/rex` is linked by home-manager, validate and reload changes:
+
+```sh
+rex config check
+rex config reload
+```
+
+The `apply_settings` custom command reapplies `settings.lua` and is also available in the command palette as **Apply appearance settings**:
+
+```sh
+rex -C gabi do apply_settings
+```
