@@ -12,10 +12,11 @@
   users.users.${username} = {
     home = homedir;
   };
-  # GUI apps are launched by launchd, not zsh, so they never read
-  # ~/.zshenv. Register the npm XDG variables with launchd too, or MCP
-  # servers spawned via npx by Claude Desktop / Codex fall back to ~/.npm.
+  # GUI apps never read ~/.zshenv. Without these launchd variables, agent
+  # integrations and npx fall back to ~/.codex, ~/.claude and ~/.npm.
   launchd.user.envVariables = {
+    CODEX_HOME = "${homedir}/.config/codex";
+    CLAUDE_CONFIG_DIR = "${homedir}/.config/claude";
     NPM_CONFIG_USERCONFIG = "${homedir}/.config/npm/npmrc";
     NPM_CONFIG_CACHE = "${homedir}/.cache/npm";
   };
