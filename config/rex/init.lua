@@ -4,6 +4,6 @@ rex.action({
 	name = "apply_settings",
 	title = "Apply appearance settings",
 	run = function()
-		dofile(config_home .. "/rex/settings.lua")
+		dofile(config_home .. "/rex/lua/settings.lua")
 	end,
 })

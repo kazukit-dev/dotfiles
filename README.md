@@ -64,13 +64,13 @@ This repository provides a declarative and reproducible development environment 
 Apply `UDEV Gothic 35NFLG` at 18pt and the `Kanagawa Dragon` theme defined in `config/rex/themes/Kanagawa Dragon`:
 
 ```sh
-rex -C gabi do ./config/rex/settings.lua
+rex -C gabi do ./config/rex/lua/settings.lua
 ```
 
-After applying home-manager, the same file is available at `~/.config/rex/settings.lua`:
+After applying home-manager, the same file is available at `~/.config/rex/lua/settings.lua`:
 
 ```sh
-rex -C gabi do ~/.config/rex/settings.lua
+rex -C gabi do ~/.config/rex/lua/settings.lua
 ```
 
 Enable Remote Control in Rex's Settings > General > Client Info before running the script.
@@ -90,7 +90,7 @@ rex config check
 rex config reload
 ```
 
-The `apply_settings` custom command reapplies `settings.lua` and is also available in the command palette as **Apply appearance settings**:
+The `apply_settings` custom command reapplies `lua/settings.lua` and is also available in the command palette as **Apply appearance settings**:
 
 ```sh
 rex -C gabi do apply_settings
