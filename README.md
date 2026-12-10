@@ -84,7 +84,7 @@ Enable Remote Control in Rex's Settings > General > Client Info before running t
 
 `config/rex/.luarc.json` loads local LuaLS types for Rex configuration APIs and the 231 client actions reported by Rex.app 1.0.0. Editing these files in Neovim provides API completion; `rex.client.queue` also checks action names and arguments. Update `config/rex/types/rex.lua` when using actions introduced by a newer Rex version.
 
-Customize commands in `config/rex/init.lua` and shortcuts in `config/rex/lua/keys.lua`. Rex uses Herdr's `Ctrl+J` prefix; press the prefix and then one of these keys:
+Customize commands in `config/rex/init.lua` and shortcuts in `config/rex/lua/keys.lua`. Rex uses the `Ctrl+Q` prefix; press the prefix and then one of these keys:
 
 | Key | Action |
 | --- | --- |
@@ -104,7 +104,7 @@ Customize commands in `config/rex/init.lua` and shortcuts in `config/rex/lua/key
 | `Shift+W` / `Shift+P` | Rename session / pane |
 | `s` / `Shift+R` | Settings / reload config |
 | `r` | Resize mode: `h` / `j` / `k` / `l` or arrow keys; exit with Escape or Enter |
-| `Ctrl+J` | Send Ctrl+J to the terminal |
+| `Ctrl+Q` | Send Ctrl+Q to the terminal |
 
 Standard Cmd shortcuts remain available. Herdr-specific shell scripts bound to `Shift+D`, `Shift+T`, and `u` are not ported.
 

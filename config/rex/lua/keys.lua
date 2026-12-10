@@ -1,4 +1,4 @@
-local prefix = "ctrl+j>"
+local prefix = "ctrl+q>"
 
 rex.bind(prefix .. "h", "pane.focus.left")
 rex.bind(prefix .. "j", "pane.focus.down")
@@ -25,7 +25,7 @@ rex.bind(prefix .. "shift+w", "session.rename")
 rex.bind(prefix .. "shift+p", "pane.rename")
 rex.bind(prefix .. "s", "client.settings")
 rex.bind(prefix .. "shift+r", "client.config.reload")
-rex.bind(prefix .. "ctrl+j", "pane.send_key", { key = "ctrl+j" })
+rex.bind(prefix .. "ctrl+q", "pane.send_key", { key = "ctrl+q" })
 
 rex.mode("resize", { exclusive = true })
 rex.bind(prefix .. "r", "client.mode.enter", { name = "resize" })
