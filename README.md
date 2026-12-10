@@ -77,11 +77,29 @@ Enable Remote Control in Rex's Settings > General > Client Info before running t
 
 `config/rex/.luarc.json` loads local LuaLS types for Rex configuration APIs and the 231 client actions reported by Rex.app 1.0.0. Editing these files in Neovim provides API completion; `rex.client.queue` also checks action names and arguments. Update `config/rex/types/rex.lua` when using actions introduced by a newer Rex version.
 
-Customize commands and shortcuts in `config/rex/init.lua`. For example, add this to split right with Cmd+D:
+Customize commands in `config/rex/init.lua` and shortcuts in `config/rex/lua/keys.lua`. Rex uses Herdr's `Ctrl+J` prefix; press the prefix and then one of these keys:
 
-```lua
-rex.bind("cmd+d", "pane.split", { direction = "right" })
-```
+| Key | Action |
+| --- | --- |
+| `h` / `j` / `k` / `l` | Focus left / down / up / right |
+| `-` | Split below |
+| `v` / `\|` | Split right |
+| `c` | New tab |
+| `Shift+L` / `Shift+H` | Next / previous tab |
+| `x` / `Shift+X` | Close pane / tab |
+| `z` | Zoom pane |
+| `Tab` / `Shift+Tab` | Next / previous pane |
+| `b` | Toggle sidebar |
+| `g` | Go to pane |
+| `w` | Switch session |
+| `Shift+J` / `Shift+K` | Next / previous session |
+| `Shift+N` | New session |
+| `Shift+W` / `Shift+P` | Rename session / pane |
+| `s` / `Shift+R` | Settings / reload config |
+| `r` | Resize mode: `h` / `j` / `k` / `l` or arrow keys; exit with Escape or Enter |
+| `Ctrl+J` | Send Ctrl+J to the terminal |
+
+Standard Cmd shortcuts remain available. Herdr-specific shell scripts bound to `Shift+D`, `Shift+T`, and `u` are not ported.
 
 After `~/.config/rex` is linked by home-manager, validate and reload changes:
 
