@@ -101,7 +101,6 @@ in
         # Neovim Formatters & Linters
         shellcheck # Shell script linter
         actionlint # GitHub Actions workflow linter
-        hadolint # Dockerfile linter
         nixfmt # Nix formatter
         stylua # Lua formatter
         typos # Source code spell checker

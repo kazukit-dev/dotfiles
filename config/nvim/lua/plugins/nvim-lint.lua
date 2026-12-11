@@ -6,10 +6,6 @@ return {
     config = function()
       local lint = require("lint")
 
-      lint.linters_by_ft = {
-        dockerfile = { "hadolint" },
-      }
-
       local function lint_buffer()
         lint.try_lint(nil, { ignore_errors = true })
 

@@ -246,19 +246,6 @@
               inputs.home-manager.darwinModules.home-manager
               {
                 nixpkgs.config.allowUnfree = true;
-                # Drop once nixpkgs includes NixOS/nixpkgs#596044 (hadolint fails on GHC 9.12)
-                nixpkgs.overlays = [
-                  (_: prev: {
-                    haskellPackages = prev.haskellPackages.override (old: {
-                      overrides = prev.lib.composeExtensions (old.overrides or (_: _: { })) (
-                        _: hprev: {
-                          spdx = prev.haskell.lib.compose.doJailbreak hprev.spdx;
-                          language-docker = prev.haskell.lib.compose.doJailbreak hprev.language-docker;
-                        }
-                      );
-                    });
-                  })
-                ];
                 home-manager = {
                   useGlobalPkgs = true;
                   useUserPackages = true;
