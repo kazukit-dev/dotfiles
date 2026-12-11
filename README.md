@@ -68,7 +68,7 @@ including its `rex-status`, `rex-pane`, `rex-preview`, and `rex-brief` helpers.
 Use Nix to manage this skill instead of Rex's **Install Rex for Agents** command
 or `rex skill setup`, which creates `~/.agents/skills/rex` for Codex.
 
-Apply `UDEV Gothic 35NFLG` at 18pt and the `Kanagawa Dragon` theme defined in `config/rex/themes/Kanagawa Dragon`:
+Apply `Moralerspace Neon` at 18pt and the `Kanagawa Dragon` theme defined in `config/rex/themes/Kanagawa Dragon`:
 
 ```sh
 rex -C gabi do ./config/rex/lua/settings.lua
