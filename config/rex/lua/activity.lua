@@ -17,7 +17,12 @@ local function find_attention(current_block_id)
 					rank
 					and (not best or rank > best.rank or (rank == best.rank and record.updated_at > best.updated_at))
 				then
-					best = { block_id = block.block_id, rank = rank, updated_at = record.updated_at }
+					best = {
+						block_id = block.block_id,
+						window_id = block.window_id,
+						rank = rank,
+						updated_at = record.updated_at,
+					}
 				end
 			end
 		end
@@ -34,6 +39,8 @@ rex.action({
 		local best = find_attention(ctx.block_id)
 		if best then
 			rex.session.focus_block({ block_id = best.block_id })
+			-- The app keeps its own visible tab, which focus_block doesn't change
+			rex.client.queue("session.select", { session_id = ctx.session_id, window_id = best.window_id })
 		end
 		return best
 	end,
