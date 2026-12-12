@@ -29,6 +29,11 @@ customCommands:
               - Do NOT wrap the output in backticks or code blocks"
       ) &&
       git commit -e -m "$msg"
+  - key: <enter>
+    context: worktrees
+    description: Open CodeDiff for this worktree in Neovim
+    command: >-
+      nvim --server "$NVIM" --remote-send '<C-\><C-n>:close | CodeDiff -C {{.SelectedWorktree.Path}} main...<CR>'
 gui:
   language: en
   nerdFontsVersion: "3"
