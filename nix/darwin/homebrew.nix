@@ -26,6 +26,7 @@
       "1password-cli"
       # Browser
       "google-chrome"
+      "zen"
       # Terminal
       "ghostty"
       "rex-app"
