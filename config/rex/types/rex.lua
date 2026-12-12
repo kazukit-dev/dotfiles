@@ -8,6 +8,20 @@ rex = {}
 ---@class RexClient
 rex.client = {}
 
+---Session methods. `rex api describe session.<method>` lists their arguments.
+---@type table<string, fun(args?: table): table?, string?>
+rex.session = {}
+
+---@class RexBlockModule
+---@overload fun(target?: string, creator?: string): table?, string?
+rex.block = {}
+
+---@param creator string
+---@param method string
+---@param args? table
+---@return table?, string?
+function rex.block.call(creator, method, args) end
+
 ---@class RexNumberAdjustmentOptions
 ---@field value? number
 ---@field increase? integer

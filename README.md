@@ -98,6 +98,7 @@ Customize commands in `config/rex/init.lua` and shortcuts in `config/rex/lua/key
 | `Tab` / `Shift+Tab` | Next / previous pane |
 | `b` | Toggle sidebar |
 | `a` | Toggle activity sidebar |
+| `n` | Focus the pane waiting on you, failed, or finished |
 | `g` | Go to pane |
 | `w` | Switch session |
 | `Shift+J` / `Shift+K` | Next / previous session |
