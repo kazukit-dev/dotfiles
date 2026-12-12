@@ -22,6 +22,24 @@ rex.block = {}
 ---@return table?, string?
 function rex.block.call(creator, method, args) end
 
+rex.layout = {}
+
+---@param block { flavor: string, options?: { command?: string[], shell?: string, cwd?: string, initial_input?: string, exit?: { on_completion: boolean } } }
+---@return table
+function rex.layout.block(block) end
+
+---@param ratio number
+---@param a table
+---@param b table
+---@return table
+function rex.layout.horizontal(ratio, a, b) end
+
+---@param ratio number
+---@param a table
+---@param b table
+---@return table
+function rex.layout.vertical(ratio, a, b) end
+
 ---@class RexNumberAdjustmentOptions
 ---@field value? number
 ---@field increase? integer

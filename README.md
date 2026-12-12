@@ -90,6 +90,7 @@ Customize commands in `config/rex/init.lua` and shortcuts in `config/rex/lua/key
 | --- | --- |
 | `Cmd+Shift+H` / `J` / `K` / `L` | Focus left / down / up / right |
 | `Cmd+U` | Focus the pane waiting on you, failed, or finished |
+| `Cmd+Shift+E` | Apply dev layout here (`dev_layout_here`) |
 
 Actions with no Rex shortcut use the `Ctrl+Q` prefix; press the prefix and then one of these keys:
 
@@ -101,7 +102,7 @@ Actions with no Rex shortcut use the `Ctrl+Q` prefix; press the prefix and then 
 | `r` | Resize mode: `h` / `j` / `k` / `l` or arrow keys; exit with Escape or Enter |
 | `Ctrl+Q` | Send Ctrl+Q to the terminal |
 
-Herdr-specific shell scripts bound to `Shift+D` and `Shift+T` are not ported.
+**Open dev layout** in the command palette (`dev_layout`) opens a tab with nvim, a shell below it, and claude on the right, in the focused pane's directory. **Apply dev layout here** (`dev_layout_here`) splits the focused pane into the same layout instead. Herdr's team script bound to `Shift+T` is not ported.
 
 After `~/.config/rex` is linked by home-manager, validate and reload changes:
 
