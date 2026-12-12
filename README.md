@@ -97,6 +97,7 @@ Customize commands in `config/rex/init.lua` and shortcuts in `config/rex/lua/key
 | `z` | Zoom pane |
 | `Tab` / `Shift+Tab` | Next / previous pane |
 | `b` | Toggle sidebar |
+| `a` | Toggle activity sidebar |
 | `g` | Go to pane |
 | `w` | Switch session |
 | `Shift+J` / `Shift+K` | Next / previous session |
