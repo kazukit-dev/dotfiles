@@ -108,7 +108,7 @@ Customize commands in `config/rex/init.lua` and shortcuts in `config/rex/lua/key
 | `r` | Resize mode: `h` / `j` / `k` / `l` or arrow keys; exit with Escape or Enter |
 | `Ctrl+Q` | Send Ctrl+Q to the terminal |
 
-Standard Cmd shortcuts remain available. Herdr-specific shell scripts bound to `Shift+D` and `Shift+T` are not ported.
+`Cmd+Shift+H` / `J` / `K` / `L` also focus the pane to the left / down / up / right without the prefix. Standard Cmd shortcuts remain available. Herdr-specific shell scripts bound to `Shift+D` and `Shift+T` are not ported.
 
 After `~/.config/rex` is linked by home-manager, validate and reload changes:
 
