@@ -98,7 +98,7 @@ Customize commands in `config/rex/init.lua` and shortcuts in `config/rex/lua/key
 | `Tab` / `Shift+Tab` | Next / previous pane |
 | `b` | Toggle sidebar |
 | `a` | Toggle activity sidebar |
-| `n` | Focus the pane waiting on you, failed, or finished |
+| `u` | Focus the pane waiting on you, failed, or finished |
 | `g` | Go to pane |
 | `w` | Switch session |
 | `Shift+J` / `Shift+K` | Next / previous session |
@@ -108,7 +108,7 @@ Customize commands in `config/rex/init.lua` and shortcuts in `config/rex/lua/key
 | `r` | Resize mode: `h` / `j` / `k` / `l` or arrow keys; exit with Escape or Enter |
 | `Ctrl+Q` | Send Ctrl+Q to the terminal |
 
-Standard Cmd shortcuts remain available. Herdr-specific shell scripts bound to `Shift+D`, `Shift+T`, and `u` are not ported.
+Standard Cmd shortcuts remain available. Herdr-specific shell scripts bound to `Shift+D` and `Shift+T` are not ported.
 
 After `~/.config/rex` is linked by home-manager, validate and reload changes:
 
