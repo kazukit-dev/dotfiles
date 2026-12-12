@@ -27,6 +27,13 @@ buildNpmPackage (finalAttrs: {
   postPatch = ''
     substituteInPlace src/complete.ts \
       --replace-fail "from 'vscode-languageclient'" "from 'vscode-languageserver'"
+
+    # Upstream writes its logs to $HOME with no option to move them.
+    substituteInPlace src/logger.ts \
+      --replace-fail "const logFile = path.join(" "const stateDir = path.join(process.env.XDG_STATE_HOME || path.join(os.homedir(), '.local', 'state'), 'quint')
+    fs.mkdirSync(stateDir, { recursive: true })
+    const logFile = path.join(" \
+      --replace-fail "process.env.HOME ?? // Unix-like systems" "stateDir ?? // Unix-like systems"
   '';
 
   npmBuildScript = "compile";
