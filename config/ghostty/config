@@ -35,3 +35,9 @@ background-blur = 20
 
 unfocused-split-opacity = 0.65
 unfocused-split-fill = #11111b
+
+# Splits
+keybind = cmd+shift+h=goto_split:left
+keybind = cmd+shift+j=goto_split:bottom
+keybind = cmd+shift+k=goto_split:top
+keybind = cmd+shift+l=goto_split:right
