@@ -84,31 +84,24 @@ Enable Remote Control in Rex's Settings > General > Client Info before running t
 
 `config/rex/.luarc.json` loads local LuaLS types for Rex configuration APIs and the 231 client actions reported by Rex.app 1.0.0. Editing these files in Neovim provides API completion; `rex.client.queue` also checks action names and arguments. Update `config/rex/types/rex.lua` when using actions introduced by a newer Rex version.
 
-Customize commands in `config/rex/init.lua` and shortcuts in `config/rex/lua/keys.lua`. Rex uses the `Ctrl+Q` prefix; press the prefix and then one of these keys:
+Customize commands in `config/rex/init.lua` and shortcuts in `config/rex/lua/keys.lua`. Rex's own Cmd shortcuts cover most actions, such as `Cmd+D` to split and `Cmd+P` to go to a pane. These are added on top:
 
 | Key | Action |
 | --- | --- |
-| `h` / `j` / `k` / `l` | Focus left / down / up / right |
-| `-` | Split below |
-| `v` / `\|` | Split right |
-| `c` | New tab |
-| `Shift+L` / `Shift+H` | Next / previous tab |
-| `x` / `Shift+X` | Close pane / tab |
-| `z` | Zoom pane |
-| `Tab` / `Shift+Tab` | Next / previous pane |
-| `b` | Toggle sidebar |
-| `a` | Toggle activity sidebar |
-| `u` | Focus the pane waiting on you, failed, or finished |
-| `g` | Go to pane |
-| `w` | Switch session |
+| `Cmd+Shift+H` / `J` / `K` / `L` | Focus left / down / up / right |
+| `Cmd+U` | Focus the pane waiting on you, failed, or finished |
+
+Actions with no Rex shortcut use the `Ctrl+Q` prefix; press the prefix and then one of these keys:
+
+| Key | Action |
+| --- | --- |
 | `Shift+J` / `Shift+K` | Next / previous session |
-| `Shift+N` | New session |
 | `Shift+W` / `Shift+P` | Rename session / pane |
-| `s` / `Shift+R` | Settings / reload config |
+| `Shift+R` | Reload config |
 | `r` | Resize mode: `h` / `j` / `k` / `l` or arrow keys; exit with Escape or Enter |
 | `Ctrl+Q` | Send Ctrl+Q to the terminal |
 
-`Cmd+Shift+H` / `J` / `K` / `L` also focus the pane to the left / down / up / right without the prefix. Standard Cmd shortcuts remain available. Herdr-specific shell scripts bound to `Shift+D` and `Shift+T` are not ported.
+Herdr-specific shell scripts bound to `Shift+D` and `Shift+T` are not ported.
 
 After `~/.config/rex` is linked by home-manager, validate and reload changes:
 
