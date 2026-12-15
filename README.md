@@ -91,6 +91,7 @@ Customize commands in `config/rex/init.lua` and shortcuts in `config/rex/lua/key
 | `Cmd+Shift+H` / `J` / `K` / `L` | Focus left / down / up / right |
 | `Cmd+P` | Go to Anything (`pane.go_to`, needs the New Quick Switcher setting from `lua/settings.lua`) |
 | `Cmd+U` | Focus the pane waiting on you, failed, or finished |
+| `Cmd+Shift+U` | Return to the pane you left with `Cmd+U` |
 | `Cmd+Shift+E` | Apply dev layout here (`dev_layout_here`) |
 
 Actions with no Rex shortcut use the `Ctrl+Q` prefix; press the prefix and then one of these keys:
