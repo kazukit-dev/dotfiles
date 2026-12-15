@@ -92,7 +92,6 @@ Customize commands in `config/rex/init.lua` and shortcuts in `config/rex/lua/key
 | `Cmd+P` | Go to Anything (`pane.go_to`, needs the New Quick Switcher setting from `lua/settings.lua`) |
 | `Cmd+U` | Focus the pane waiting on you, failed, or finished |
 | `Cmd+Shift+E` | Apply dev layout here (`dev_layout_here`) |
-| `Ctrl+Shift+G` | Pick a ghq repository and switch to its session, creating it if needed (`ghq_session`) |
 
 Actions with no Rex shortcut use the `Ctrl+Q` prefix; press the prefix and then one of these keys:
 
@@ -101,6 +100,7 @@ Actions with no Rex shortcut use the `Ctrl+Q` prefix; press the prefix and then 
 | `Shift+J` / `Shift+K` | Next / previous session |
 | `Shift+W` / `Shift+P` | Rename session / pane |
 | `Shift+R` | Reload config |
+| `g` | Pick a ghq repository and switch to its session, creating it if needed (`ghq_session`) |
 | `r` | Resize mode: `h` / `j` / `k` / `l` or arrow keys; exit with Escape or Enter |
 | `Ctrl+Q` | Send Ctrl+Q to the terminal |
 
