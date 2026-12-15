@@ -84,13 +84,15 @@ Enable Remote Control in Rex's Settings > General > Client Info before running t
 
 `config/rex/.luarc.json` loads local LuaLS types for Rex configuration APIs and the 231 client actions reported by Rex.app 1.0.0. Editing these files in Neovim provides API completion; `rex.client.queue` also checks action names and arguments. Update `config/rex/types/rex.lua` when using actions introduced by a newer Rex version.
 
-Customize commands in `config/rex/init.lua` and shortcuts in `config/rex/lua/keys.lua`. Rex's own Cmd shortcuts cover most actions, such as `Cmd+D` to split and `Cmd+P` to go to a pane. These are added on top:
+Customize commands in `config/rex/init.lua` and shortcuts in `config/rex/lua/keys.lua`. Rex's own Cmd shortcuts cover most actions, such as `Cmd+D` to split. These are added on top:
 
 | Key | Action |
 | --- | --- |
 | `Cmd+Shift+H` / `J` / `K` / `L` | Focus left / down / up / right |
+| `Cmd+P` | Go to Anything (`pane.go_to`, needs the New Quick Switcher setting from `lua/settings.lua`) |
 | `Cmd+U` | Focus the pane waiting on you, failed, or finished |
 | `Cmd+Shift+E` | Apply dev layout here (`dev_layout_here`) |
+| `Ctrl+Shift+G` | Pick a ghq repository and switch to its session, creating it if needed (`ghq_session`) |
 
 Actions with no Rex shortcut use the `Ctrl+Q` prefix; press the prefix and then one of these keys:
 

@@ -3,6 +3,7 @@ local config_home = os.getenv("XDG_CONFIG_HOME") or (os.getenv("HOME") .. "/.con
 require("lua.keys")
 require("lua.activity")
 require("lua.layout")
+require("lua.ghq")
 
 rex.action({
 	name = "apply_settings",

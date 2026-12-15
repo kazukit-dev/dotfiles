@@ -349,3 +349,37 @@ function rex.mode(name, options) end
 ---@return any result
 ---@return string? error
 function rex.invoke(name, args) end
+
+---@param method string
+---@param args? table
+---@return table? result
+---@return string? error
+function rex.call(method, args) end
+
+---@class RexExecResult
+---@field ok boolean
+---@field code? integer
+---@field signal? string
+---@field stdout string
+---@field stderr string
+---@field timed_out boolean
+
+---@param argv string[]
+---@param opts? { cwd?: string, env?: table<string, string>, clear_env?: boolean, stdin?: string, timeout?: number, stdout?: boolean, stderr?: boolean, text?: boolean }
+---@return RexExecResult? result
+---@return string? error
+function rex.exec(argv, opts) end
+
+rex.ui = {}
+
+---@alias RexPickItem string|{ id: string, title?: string, subtitle?: string, icon?: string, detail?: string, selected?: boolean }
+
+---@param opts { title: string, items: RexPickItem[], placeholder?: string, value?: string, confirm?: string, timeout?: number, multiple?: boolean, allow_other?: boolean }
+---@return any? choice
+---@return string? reason
+function rex.ui.pick(opts) end
+
+---@param opts { title: string, placeholder?: string, value?: string, confirm?: string, timeout?: number }
+---@return string? text
+---@return string? reason
+function rex.ui.input(opts) end
