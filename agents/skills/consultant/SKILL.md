@@ -4,7 +4,7 @@ description: |-
   herdr か Rex で別のエージェント（Claude Code なら Codex、Codex なら Claude）を起動し、設計、計画、差分、原因の見立てにセカンドオピニオンをもらう。「Codex に相談して」「セカンドオピニオンが欲しい」と頼まれたときや、確信の持てない判断の前に使う。
 metadata:
   author: kazukit
-  version: 0.2.0
+  version: 0.3.0
 ---
 
 # Consultant
@@ -41,20 +41,25 @@ dir=$(mktemp -d "${TMPDIR:-/tmp}/consult.XXXXXX"); echo "$dir"
    herdr agent prompt "$peer" "<依頼>" --wait --timeout 1800000
    ```
 
-   Rex:
+   Rex では、相手が入力を受け付ける（`idle` を報告する）のを待ってから依頼を入力し、相手が作業を始めて終えるまで待つ。最後に出た状態が `blocked` なら、相手が承認を待っている。
 
    ```sh
    # Claude Code から呼んだとき
-   block=$(rex split --focus=false --cwd "$PWD" --label consult-codex --keep-open --json -- \
-     codex exec -m gpt-6.2-sol -c model_reasoning_effort=high -s workspace-write --add-dir "$dir" "<依頼>" | jq -r '.block_ids[0]')
+   block=$(rex split --focus=false --cwd "$PWD" --label consult-codex --json -- \
+     codex -m gpt-6.2-sol -c model_reasoning_effort=high -s workspace-write --add-dir "$dir" | jq -r '.block_ids[0]')
    # Codex から呼んだとき
-   block=$(rex split --focus=false --cwd "$PWD" --label consult-claude --keep-open --json -- \
-     claude -p --model opus --effort high --permission-mode acceptEdits --add-dir "$dir" "<依頼>" | jq -r '.block_ids[0]')
+   block=$(rex split --focus=false --cwd "$PWD" --label consult-claude --json -- \
+     claude --model opus --effort high --permission-mode acceptEdits --add-dir "$dir" | jq -r '.block_ids[0]')
    echo "$block"
-   rex wait "$block" --for 30m
+   status() { rex block call -b "$block" program_status | jq -e "any(.records[]; .state == \"$1\")" >/dev/null; }
+   until status idle; do sleep 2; done
+   rex send -b "$block" "<依頼>"; sleep 1; rex send-key -b "$block" enter
+   for _ in $(seq 30); do status working && break; sleep 1; done
+   while status working; do sleep 5; done
+   rex block call -b "$block" program_status | jq -r '[.records[].state] | join(" ")'
    ```
 
-   待ったあとは、`opinion.md` が書かれたかを確かめる。なければ、herdr では `herdr agent get "$peer"` と `herdr agent read "$peer" --source recent-unwrapped --lines 400`、Rex では `rex capture -b "$block" --trim` で出力を見る。
+   待ったあとは、`opinion.md` が書かれたかを確かめる。なければ、herdr では `herdr agent get "$peer"` と `herdr agent read "$peer" --source recent-unwrapped --lines 400`、Rex では `rex capture -b "$block" --trim` で画面を見る。相手が承認や入力を待っていたら、代わりに答えず、ユーザーに伝えて止まる。
 
 3. 根拠を自分で確かめられた指摘だけを採り、反映する
 4. 相手を閉じる。herdr では `herdr pane close "$pane"`、Rex では `rex block close "$block"`
