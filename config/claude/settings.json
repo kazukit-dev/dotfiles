@@ -70,8 +70,8 @@
   "extraKnownMarketplaces": {
     "kazukit": {
       "source": {
-        "source": "directory",
-        "path": "/Users/kazuki/ghq/github.com/kazukit-dev/dotfiles/agents/plugins"
+        "source": "github",
+        "repo": "kazukit-dev/claude-plugins"
       }
     }
   },

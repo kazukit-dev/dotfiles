@@ -44,6 +44,3 @@ config/karabiner/*
 # 1Password
 config/1Password/*
 !config/1Password/ssh/agent.toml
-
-# Claude Code plugins: types written by Claude Code on load
-agents/plugins/*/.claude-plugin/types/
