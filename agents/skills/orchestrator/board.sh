@@ -2,174 +2,168 @@
 set -u
 
 dir=$1
+project=$(basename "$(git rev-parse --show-toplevel 2>/dev/null || pwd)")
 
+c() { printf '\033[38;2;%d;%d;%dm' "0x${1:0:2}" "0x${1:2:2}" "0x${1:4:2}"; }
 reset=$'\033[0m'
 bold=$'\033[1m'
-dim=$'\033[2m'
-green=$'\033[32m'
-yellow=$'\033[33m'
-cyan=$'\033[36m'
-magenta=$'\033[35m'
+fg=$(c c5c9c5)
+dim=$(c 737c73)
+line=$(c 393836)
+blue=$(c 8ba4b0)
+aqua=$(c 8ea4a2)
+yellow=$(c c4b28a)
+red=$(c c4746e)
+green=$(c 87a987)
 spinner=(⠋ ⠙ ⠹ ⠸ ⠼ ⠴ ⠦ ⠧ ⠇ ⠏)
 tick=0
+prs='[]'
+declare -A pstate activity
 
 width() {
-  local s=$1 chars bytes
-  chars=${#s}
-  local LC_ALL=C
-  bytes=${#s}
-  echo $((chars + (bytes - chars) / 2))
+  local wide=${1//[^　-〿぀-ヿ一-鿿＀-｠]/}
+  echo $((${#1} + ${#wide}))
 }
 
-ago() {
-  local d=$(($(date +%s) - $1))
-  if ((d < 60)); then
-    echo "${d}秒前"
-  elif ((d < 3600)); then
-    echo "$((d / 60))分前"
-  else
-    echo "$((d / 3600))時間前"
+probe() {
+  local out
+  [ -f "$dir/$1.block" ] || return
+  out=$(rex block call -b "$(cat "$dir/$1.block")" program_status 2>/dev/null |
+    jq -r '.records[0] // {} | [.state // "", (.msg // "" | gsub("[\t\n]"; " "))] | @tsv')
+  pstate[$1]=${out%%$'\t'*}
+  local msg=${out#*$'\t'}
+  if [ -n "$msg" ] && [ "$msg" != "${activity[$1]:-}" ]; then
+    activity[$1]=$msg
+    [ "$(tail -n 1 "$dir/$1.log" 2>/dev/null | cut -f2-)" = "$msg" ] ||
+      printf '%s\t%s\n' "$(date +%H:%M:%S)" "$msg" >>"$dir/$1.log"
   fi
 }
 
-blocked() {
-  [ -f "$dir/$1.block" ] &&
-    rex block call -b "$(cat "$dir/$1.block")" program_status 2>/dev/null |
-    jq -e 'any(.records[]; .state == "blocked")' >/dev/null
+pr_of() {
+  jq -r --arg head "worktree-$1" '
+    map(select(.headRefName == $head)) | first // empty |
+    [ "#\(.number)",
+      (if .isDraft then "draft" else (.state | ascii_downcase) end),
+      ( [.statusCheckRollup[] | (.conclusion // .state // "" | ascii_upcase), (.status // "COMPLETED")] as $s
+        | if (.statusCheckRollup | length) == 0 then "-"
+          elif any($s[]; . == "FAILURE" or . == "CANCELLED" or . == "TIMED_OUT" or . == "ERROR") then "fail"
+          elif any($s[]; . == "IN_PROGRESS" or . == "QUEUED" or . == "PENDING" or . == "EXPECTED") then "running"
+          else "pass" end ) ] | @tsv' <<<"$prs"
 }
 
-rule() {
-  local left=$1 mid=$2 right=$3 i line
-  line=$left
-  for i in 0 1 2 3 4; do
-    line+=$(printf '─%.0s' $(seq $((widths[i] + 2))))
-    ((i < 4)) && line+=$mid
-  done
-  printf '%s%s%s%s\033[K\n' "$dim" "$line" "$right" "$reset"
+right() {
+  printf '%*s%s' $(($1 - $(width "$2"))) '' "$3"
+}
+
+agent() {
+  local name=$1 state=$2 stage=$3 waiting=$4 spin=$5 cols=$6
+  local icon color pr pr_state ci
+  case $state in
+  working) icon=$spin color=$yellow ;;
+  needs) icon=▲ color=$red ;;
+  blocked) icon=▲ color=$red ;;
+  done) icon=✓ color=$green ;;
+  esac
+
+  IFS=$'\t' read -r pr pr_state ci < <(pr_of "$name")
+  local tag="" tag_plain=""
+  if [ -n "${pr:-}" ]; then
+    local pc=$dim cc=$dim cm=
+    case $pr_state in open) pc=$yellow ;; merged) pc=$green ;; esac
+    case $ci in pass) cc=$green cm=✓ ;; fail) cc=$red cm=✗ ;; running) cc=$yellow cm=$spin ;; esac
+    tag_plain="$pr $pr_state${cm:+  $cm CI}"
+    tag="${pc}${pr} ${pr_state}${reset}${cm:+  ${cc}${cm} CI${reset}}"
+  fi
+
+  local head=" $icon $name"
+  printf ' %s%s%s %s%s%s%s' "$color" "$icon" "$reset" "$bold" "$aqua" "$name" "$reset"
+  [ -n "$tag" ] && right $((cols - 2 - $(width "$head"))) "$tag_plain" "$tag"
+  printf '\033[K\n'
+
+  case $state in
+  needs) printf '   %sneeds you%s  %s%s%s\033[K\n' "$red" "$reset" "$fg" "$waiting" "$reset" ;;
+  blocked) printf '   %s確認待ちで止まっている%s\033[K\n' "$red" "$reset" ;;
+  *) printf '   %s%s%s\033[K\n' "$fg" "$stage" "$reset" ;;
+  esac
+  [ "$state" = done ] && return
+
+  local history at msg k=0 n mark=├
+  history=$(tail -n 3 "$dir/$name.log" 2>/dev/null | awk '{ l[NR] = $0 } END { for (i = NR; i > 0; i--) print l[i] }')
+  n=$(grep -c . <<<"$history")
+  while IFS=$'\t' read -r at msg; do
+    [ -n "$at" ] || continue
+    k=$((k + 1))
+    ((k == n)) && mark=└
+    printf '   %s%s%s %s%s%s  %s%s%s\033[K\n' "$line" "$mark" "$reset" "$dim" "${at%:*}" "$reset" \
+      "$( ((k == 1)) && echo "$fg" || echo "$dim")" "$msg" "$reset"
+  done <<<"$history"
 }
 
 render() {
-  local rows=() states=() md name task stage waiting updated state
-  local working=0 waiting_count=0 done_count=0
-  local names
-  if [ -f "$dir/order" ]; then
-    names=$(cat "$dir/order")
-  else
-    names=$(ls -tr "$dir" | sed -n 's/\.md$//p')
+  local rows cols
+  read -r rows cols < <(stty size 2>/dev/null || echo "40 80")
+
+  if ((tick % 150 == 0)); then
+    prs=$(gh pr list --state all --limit 50 \
+      --json headRefName,number,state,isDraft,statusCheckRollup 2>/dev/null || echo '[]')
   fi
-  for name in $names; do
-    md=$dir/$name.md
-    [ -e "$md" ] || continue
-    task=$(head -n 1 "$md" | sed 's/^#* *//')
-    stage=起動中
-    waiting=
-    state=starting
-    updated=$(date -r "$md" +%s)
-    if [ -f "$dir/$name.status" ]; then
-      stage=$(sed -n 1p "$dir/$name.status")
-      waiting=$(sed -n 2p "$dir/$name.status" | cut -f1)
-      local more
-      more=$(($(sed -n '3,$p' "$dir/$name.status" | grep -c .)))
-      ((more > 0)) && waiting+=" ほか${more}件"
-      updated=$(date -r "$dir/$name.status" +%s)
-      state=working
-    fi
-    if [ -f "$dir/$name.result" ]; then
-      stage=完了
-      waiting=$(head -n 1 "$dir/$name.result")
-      updated=$(date -r "$dir/$name.result" +%s)
-      state=done
-    elif [ -n "$waiting" ]; then
-      state=waiting
-    elif blocked "$name"; then
-      waiting=承認か入力
-      state=waiting
-    fi
-    case $state in
-    working | starting) working=$((working + 1)) ;;
-    waiting) waiting_count=$((waiting_count + 1)) ;;
-    done) done_count=$((done_count + 1)) ;;
-    esac
-    rows+=("$name	${task:-$name}	${stage:--}	${waiting:--}	$(ago "$updated")")
-    states+=("$state")
-  done
-
-  local header="担当	タスク	現在の工程	待っているもの	最終更新"
-  widths=(0 0 0 0 0)
-  local row i w cols
-  for row in "$header" "${rows[@]}"; do
-    IFS=$'\t' read -r -a cols <<<"$row"
-    for i in 0 1 2 3 4; do
-      w=$(width "${cols[i]:-}")
-      ((i == 0)) && w=$((w + 2))
-      ((w > widths[i])) && widths[i]=$w
-    done
-  done
-
   local spin=${spinner[tick % ${#spinner[@]}]}
   tick=$((tick + 1))
 
+  local name stage state waiting more entries=() working=0 needs=0 finished=0
+  for name in $(cat "$dir/order" 2>/dev/null); do
+    ((tick % 10 == 1)) && probe "$name"
+    stage=起動中 state=working waiting=
+    if [ -f "$dir/$name.status" ]; then
+      stage=$(sed -n 1p "$dir/$name.status")
+      waiting=$(sed -n 2p "$dir/$name.status" | cut -f1)
+      more=$(sed -n '3,$p' "$dir/$name.status" | grep -c .)
+      ((more > 0)) && waiting+=" ほか${more}件"
+    fi
+    if [ -f "$dir/$name.result" ]; then
+      state=done stage=$(grep -v '^https://' "$dir/$name.result" | head -n 1)
+      finished=$((finished + 1))
+      [ "$(pr_of "$name" | cut -f2)" = merged ] && continue
+      entries+=("3	$name	$state	${stage:-完了}	")
+      continue
+    elif [ -n "$waiting" ]; then
+      state=needs
+    elif [ "${pstate[$name]:-}" = blocked ]; then
+      state=blocked
+    fi
+    if [ "$state" = working ]; then
+      working=$((working + 1))
+      entries+=("2	$name	$state	$stage	")
+    else
+      needs=$((needs + 1))
+      entries+=("1	$name	$state	$stage	$waiting")
+    fi
+  done
+
   printf '\033[H'
-  printf ' %s%s◆ orchestrator%s  %s%d agents%s  %s%s %d working%s  %s◐ %d waiting%s  %s✓ %d done%s  %s%s%s\033[K\n' \
-    "$bold" "$magenta" "$reset" \
-    "$dim" "${#rows[@]}" "$reset" \
-    "$cyan" "$spin" "$working" "$reset" \
-    "$yellow" "$waiting_count" "$reset" \
-    "$green" "$done_count" "$reset" \
-    "$dim" "$(date +%H:%M:%S)" "$reset"
+  local title="$project · orchestrator"
+  local summary="$spin $working working  ▲ $needs needs you  ✓ $finished done"
+  printf ' %s%s%s%s' "$bold" "$blue" "$title" "$reset"
+  right $((cols - 2 - $(width "$title"))) "$summary" \
+    "${yellow}${spin} ${working} working${reset}  ${red}▲ ${needs} needs you${reset}  ${green}✓ ${finished} done${reset}"
+  printf '\033[K\n\033[K\n'
 
-  rule ' ╭' '┬' '╮'
-  IFS=$'\t' read -r -a cols <<<"$header"
-  printf ' %s│%s' "$dim" "$reset"
-  for i in 0 1 2 3 4; do
-    w=$(width "${cols[i]}")
-    printf ' %s%s%s%*s %s│%s' "$bold" "${cols[i]}" "$reset" $((widths[i] - w)) '' "$dim" "$reset"
-  done
-  printf '\033[K\n'
-  rule ' ├' '┼' '┤'
-
-  local n icon color text pad
-  for n in "${!rows[@]}"; do
-    IFS=$'\t' read -r -a cols <<<"${rows[n]}"
-    case ${states[n]} in
-    starting) icon=○ color=$dim ;;
-    working) icon=$spin color=$cyan ;;
-    waiting) icon=◐ color=$yellow ;;
-    done) icon=✓ color=$green ;;
-    esac
-    printf ' %s│%s' "$dim" "$reset"
-    for i in 0 1 2 3 4; do
-      text=${cols[i]:-}
-      pad=$((widths[i] - $(width "$text")))
-      case $i in
-      0) printf ' %s%s%s %s%s%s%*s' "$color" "$icon" "$reset" "$bold" "$text" "$reset" $((pad - 2)) '' ;;
-      2) printf ' %s%s%s%*s' "$color" "$text" "$reset" "$pad" '' ;;
-      3) if [ "${states[n]}" = waiting ]; then
-        printf ' %s%s%s%s%*s' "$bold" "$yellow" "$text" "$reset" "$pad" ''
-      elif [ "$text" = - ]; then
-        printf ' %s%s%s%*s' "$dim" "$text" "$reset" "$pad" ''
-      else
-        printf ' %s%*s' "$text" "$pad" ''
-      fi ;;
-      4) printf ' %s%s%s%*s' "$dim" "$text" "$reset" "$pad" '' ;;
-      *) printf ' %s%*s' "$text" "$pad" '' ;;
-      esac
-      printf ' %s│%s' "$dim" "$reset"
-    done
-    printf '\033[K\n'
-  done
-  if ((${#rows[@]} == 0)); then
-    local total=$((widths[0] + widths[1] + widths[2] + widths[3] + widths[4] + 12))
-    local msg="エージェントの起動を待っています"
-    printf ' %s│%s %s%s%s%*s %s│%s\033[K\n' "$dim" "$reset" "$dim" "$msg" "$reset" $((total - $(width "$msg"))) '' "$dim" "$reset"
+  if ((${#entries[@]} == 0)); then
+    printf ' %sエージェントの起動を待っています%s\033[K\n' "$dim" "$reset"
   fi
-  rule ' ╰' '┴' '╯'
-  printf '\033[J'
+  local e _ rank
+  while IFS=$'\t' read -r rank name state stage waiting; do
+    [ -n "$name" ] || continue
+    agent "$name" "$state" "$stage" "$waiting" "$spin" "$cols"
+    printf '\033[K\n'
+  done < <(printf '%s\n' "${entries[@]}" | sort -s -t $'\t' -k1,1n)
+
+  printf '\033[J\033[%d;1H %s%s%s\033[K' "$rows" "$dim" "$dir" "$reset"
 }
 
 printf '\033[?25l\033[?7l\033[2J'
 trap 'printf "\033[?25h\033[?7h"; exit' INT TERM EXIT
 while :; do
   render
-  sleep 1
+  sleep 0.1
 done

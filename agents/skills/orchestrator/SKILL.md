@@ -1,66 +1,63 @@
 ---
 name: orchestrator
 description: |-
-  Rex で、頼まれた仕事ごとに新しいタブを開いて Claude Code を worktree で起動する。kazuki-mode で実装と PR の作成まで進めさせ、終わったタブを閉じる。自分は窓口になり、実装はしない。「オーケストレートして」「タブで並列に進めて」「エージェントに任せて」と頼まれたときに使う。
+  Rex で、頼まれた仕事ごとに新しいタブを開いて Claude Code を worktree で起動する。kazuki-mode で実装と PR の作成まで進めさせ、終わったタブを閉じる。自分はユーザーとエージェントのハブになり、実装はしない。「オーケストレートして」「タブで並列に進めて」「エージェントに任せて」と頼まれたときに使う。
 metadata:
   author: kazukit
-  version: 0.1.0
+  version: 0.3.0
 ---
 
 # Orchestrator
 
-仲介役はユーザーの窓口になる。仕事をエージェントに渡し、進み具合と結果を伝える。コードは読んでも書かない。
+仲介役はユーザーとエージェントのハブになる。仕事を分けて渡し、エージェントが止まらずに働けるようにし、ユーザーには必要な情報だけを渡す。自分では実装しない。
+
+## 判断の線引き
+
+- 許可や確認（フォルダの信頼、ツールの承認、依頼の範囲内の操作）は、仲介役が判断して答え、エージェントを働かせ続ける
+- ユーザーに回すのは、人にしか決められない判断だけ（仕様、公開 API、データの移行、取り消せない外部への操作、PR のマージ）
+- ユーザーへの報告は、結果と、決めてほしいことに絞る
 
 ## 準備
 
 `test -n "${REX_BLOCK:-}"` が通らなければ、Rex の外だと伝えて止まる。
 
-作業用のフォルダを作る。
-
 ```sh
-dir=$(mktemp -d "${TMPDIR:-/tmp}/orchestrator.XXXXXX"); echo "$dir"
+repo=$(git rev-parse --show-toplevel)
+dir=$(mktemp -d "${TMPDIR:-/tmp}/orchestrator.XXXXXX"); echo "$repo $dir"
 ```
 
-シェルの変数は次の呼び出しに残らないので、表示した値を、後のコマンドに実際の値で書く。
+状況表を開く。`<skill_dir>` は、この SKILL.md があるフォルダ
+
+```sh
+rex run -b "$REX_BLOCK" --split=right --ratio 40 --focus=false --label board --cwd "$repo" -- bash <skill_dir>/board.sh "$dir"
+```
 
 ## 手順
 
 1. 頼まれた仕事を、1つの PR になる単位に分ける。触るファイルが重なる仕事は分けない。仕事ごとに英小文字とハイフンの名前を付ける
 2. 仕事ごとに `$dir/<name>.md` に依頼を書く。1行目は `# <タスク名>` にし、目的、範囲、完了の条件、ユーザーから聞いた前提を続ける
-3. 仕事ごとにタブを開いてエージェントを起動する
+3. 仕事ごとにワーカーを立てる。出力の `block_ids[0]` を `$dir/<name>.block` に書き、`<name>` を `$dir/order` の末尾に足す。全員が `ListAgents` に出るのを確かめる。同じ名前の worktree が残っていたら、ユーザーに見せて決めてもらう
 
    ```sh
-   rex run --focus=false --cwd "$PWD" --label <name> --json -- \
-     claude --worktree <name> --permission-mode auto --add-dir "$dir" \
-     "/kazuki-mode $dir/<name>.md の作業をし、PR を作るまで進める。工程が変わるたびに、1行目に現在の工程、2行目から先に人間に求める判断を1件1行で書いて $dir/<name>.status を上書きする。判断の行は、判断、タブ、答えるのに要る背景（なぜ決める必要があるか、選択肢、推奨とその理由）の順に書く。判断を待つあいだも進められる作業は進める。判断への答えはこのセッションへの入力で届くので、受けたらその行を消す。終わったら PR の URL か、止まった理由を $dir/<name>.result に書く"
+   rex window new <name> -c "$repo" --env CLAUDE_CONFIG_DIR --focus=false --json -- \
+     claude -n <name> -w <name> --permission-mode auto --add-dir "$dir"
    ```
 
-   出力の `block_ids[0]` を `$dir/<name>.block` に書き、`<name>` を `$dir/order` の末尾に足す。`window_id` と `block_ids[0]` を控え、名前と一緒にユーザーに伝える
+4. `SendMessage` で依頼する。`to` はワーカーの名前で、`notify_when_idle: true` を付ける。`<self>` は `ListAgents` の先頭行に出る自分の名前
 
-   エージェントの下の 2 割に、全員の状況表を開く。`<skill_dir>` は、読み込んだこの SKILL.md があるフォルダの絶対パス
-
-   ```sh
-   rex run -b <block_id> --split=below --ratio 20 --focus=false --label board -- bash <skill_dir>/board.sh "$dir"
+   ```text
+   /kazuki-mode $dir/<name>.md の作業をし、PR を作るまで進める。
+   工程が変わるたびに、1行目に現在の工程、2行目から先に人間に求める判断を1件1行（判断、タブ、背景：なぜ決める必要があるか、選択肢、推奨とその理由）で書いて $dir/<name>.status を上書きする。判断を待つあいだも進められる作業は進める。判断への答えはこのセッションへの入力で届くので、受けたらその行を消す。
+   終わったら PR の URL か止まった理由を $dir/<name>.result に書き、SendMessage で <self> に要約を返す。
    ```
 
-4. 待つ。Claude Code では Bash の `run_in_background` で待ち、そのあいだもユーザーの話を受ける
-
-   ```sh
-   block=<block_id>
-   status() { rex block call -b "$block" program_status | jq -e "any(.records[]; .state == \"$1\")" >/dev/null; }
-   for _ in $(seq 60); do status working && break; sleep 2; done
-   until test -f <dir>/<name>.result || status blocked || ! status working; do sleep 10; done
-   rex block call -b "$block" program_status | jq -r '[.records[].state] | join(" ")'
-   ```
-
-5. 待ち終えたら `$dir/<name>.result` を読む。なければ `rex capture -b "$block" --trim` で画面を見る。エージェントが承認や質問を待っていたら、代わりに答えず、名前とタブをユーザーに伝える。ユーザーは判断に `/answer <番号> <答え>` で答え、それがエージェントに届く。そのほかの答えを渡すときは `rex send -b "$block" "<答え>"; sleep 1; rex send-key -b "$block" enter`
-6. 不要になったタブを閉じる。PR ができて結果を伝えたあとか、ユーザーが取りやめたとき。取りやめたときは `$dir/<name>.result` に `取りやめ` と書く
+5. 返事を待つ。返事と手が空いた通知は自動で届くので、`ListAgents` を繰り返し呼んだり催促したりしない。通知が来て返事がなければ `rex capture -b <block_id> --trim` で画面を見て、判断の線引きに従って答えるか、ユーザーに回す。ユーザーは `/answer` で判断に答えられる
+6. 仕事が完了したか、ユーザーが取りやめたら片付ける。コミットしていない変更が残っていたら、消さずにユーザーに伝える。全部の仕事が片付いたら、状況表も閉じる
 
    ```sh
    rex window close <window_id>
-   git worktree remove .claude/worktrees/<name>
+   git -C "$repo" worktree unlock .claude/worktrees/<name>
+   git -C "$repo" worktree remove .claude/worktrees/<name>
    ```
 
-   コミットしていない変更が残っていて `git worktree remove` が失敗したら、消さずにユーザーに伝える
-
-**報告:** 仕事ごとに、名前、PR の URL（なければ止まった理由）、閉じたかどうか。
+**報告:** ワーカーごとに、PR の URL か止まった理由と要約。決めてほしいことがあれば、その背景と推奨。
