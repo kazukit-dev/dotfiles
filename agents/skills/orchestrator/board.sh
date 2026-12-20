@@ -40,8 +40,11 @@ probe() {
 }
 
 pr_of() {
-  jq -r --arg head "worktree-$1" '
-    map(select(.headRefName == $head)) | first // empty |
+  local url head=worktree-$1
+  url=$(grep -ho 'https://github.com/[^ ]*/pull/[0-9]*' "$dir/$1.result" "$dir/$1.status" 2>/dev/null | head -n 1)
+  [ -d ".claude/worktrees/$1" ] && head=$(git -C ".claude/worktrees/$1" branch --show-current 2>/dev/null)
+  jq -r --arg url "$url" --arg head "$head" '
+    map(select(.url == $url or .headRefName == $head)) | first // empty |
     [ "#\(.number)",
       (if .isDraft then "draft" else (.state | ascii_downcase) end),
       ( [.statusCheckRollup[] | (.conclusion // .state // "" | ascii_upcase), (.status // "COMPLETED")] as $s
@@ -105,7 +108,7 @@ render() {
 
   if ((tick % 150 == 0)); then
     prs=$(gh pr list --state all --limit 50 \
-      --json headRefName,number,state,isDraft,statusCheckRollup 2>/dev/null || echo '[]')
+      --json url,headRefName,number,state,isDraft,statusCheckRollup 2>/dev/null || echo '[]')
   fi
   local spin=${spinner[tick % ${#spinner[@]}]}
   tick=$((tick + 1))
