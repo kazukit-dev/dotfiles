@@ -1,11 +1,12 @@
-_: {
+{ username, ... }:
+{
   # Enable Touch ID authentication for sudo
   security.pam.services.sudo_local.touchIdAuth = true;
   security.pam.services.sudo_local.watchIdAuth = true;
 
   system = {
     stateVersion = 5;
-    primaryUser = "kazuki";
+    primaryUser = username;
 
     defaults = {
       # -------------------------------------------------------------------------

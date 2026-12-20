@@ -5,7 +5,7 @@
 }:
 {
   imports = [
-    (import ./homebrew.nix { inherit homedir; })
+    ./homebrew.nix
     ./system.nix
     ./fonts.nix
   ];
