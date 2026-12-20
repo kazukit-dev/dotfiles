@@ -67,9 +67,18 @@
     "type": "command",
     "command": "~/.config/claude/statusline.sh"
   },
+  "extraKnownMarketplaces": {
+    "kazukit": {
+      "source": {
+        "source": "directory",
+        "path": "/Users/kazuki/ghq/github.com/kazukit-dev/dotfiles/agents/plugins"
+      }
+    }
+  },
   "enabledPlugins": {
     "lua-lsp@claude-plugins-official": true,
-    "typescript-lsp@claude-plugins-official": true
+    "typescript-lsp@claude-plugins-official": true,
+    "human-verify-queue@kazukit": true
   },
   "env": {
     "CLAUDE_CODE_ENABLE_TELEMETRY": "1",
