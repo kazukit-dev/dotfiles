@@ -78,7 +78,7 @@
   "enabledPlugins": {
     "lua-lsp@claude-plugins-official": true,
     "typescript-lsp@claude-plugins-official": true,
-    "human-verify-queue@kazukit": true
+    "needs-you@kazukit": true
   },
   "env": {
     "CLAUDE_CODE_ENABLE_TELEMETRY": "1",
