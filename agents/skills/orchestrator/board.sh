@@ -54,6 +54,22 @@ pr_of() {
           else "pass" end ) ] | @tsv' <<<"$prs"
 }
 
+read_issues() {
+  local l
+  todo=() checked=()
+  [ -s "$dir/$1.issues" ] || return
+  while IFS= read -r l || [ -n "$l" ]; do
+    l=${l%$'\r'}
+    l=${l//[[:cntrl:]]/ }
+    [[ $l =~ ^[[:space:]]*-[[:space:]]\[([\ xX])\][[:space:]]+([^[:space:]].*)$ ]] || continue
+    if [ "${BASH_REMATCH[1]}" = " " ]; then
+      todo+=("${BASH_REMATCH[2]}")
+    else
+      checked+=("${BASH_REMATCH[2]}")
+    fi
+  done <"$dir/$1.issues"
+}
+
 right() {
   printf '%*s%s' $(($1 - $(width "$2"))) '' "$3"
 }
@@ -88,6 +104,20 @@ agent() {
   blocked) printf '   %s確認待ちで止まっている%s\033[K\n' "$red" "$reset" ;;
   *) printf '   %s%s%s\033[K\n' "$fg" "$stage" "$reset" ;;
   esac
+
+  read_issues "$name"
+  local i shown=0 total=$((${#todo[@]} + ${#checked[@]}))
+  for i in "${todo[@]}"; do
+    ((shown < 3)) || break
+    printf '   %s☐ %s%s\033[K\n' "$yellow" "$i" "$reset"
+    shown=$((shown + 1))
+  done
+  for i in "${checked[@]}"; do
+    ((shown < 3)) || break
+    printf '   %s☑ %s%s\033[K\n' "$dim" "$i" "$reset"
+    shown=$((shown + 1))
+  done
+  ((total > shown)) && printf '   %sほか %d件%s\033[K\n' "$dim" $((total - shown)) "$reset"
   [ "$state" = done ] && return
 
   local history at msg k=0 n mark=├
@@ -126,7 +156,10 @@ render() {
     if [ -f "$dir/$name.result" ]; then
       state=done stage=$(grep -v '^https://' "$dir/$name.result" | head -n 1)
       finished=$((finished + 1))
-      [ "$(pr_of "$name" | cut -f2)" = merged ] && continue
+      if [ "$(pr_of "$name" | cut -f2)" = merged ]; then
+        read_issues "$name"
+        ((${#todo[@]} == 0)) && continue
+      fi
       entries+=("3	$name	$state	${stage:-完了}	")
       continue
     elif [ -n "$waiting" ]; then
@@ -154,12 +187,19 @@ render() {
   if ((${#entries[@]} == 0)); then
     printf ' %sエージェントの起動を待っています%s\033[K\n' "$dim" "$reset"
   fi
-  local e _ rank
-  while IFS=$'\t' read -r rank name state stage waiting; do
+  local rank body lines max=$((rows - 3))
+  body=$(while IFS=$'\t' read -r rank name state stage waiting; do
     [ -n "$name" ] || continue
     agent "$name" "$state" "$stage" "$waiting" "$spin" "$cols"
     printf '\033[K\n'
-  done < <(printf '%s\n' "${entries[@]}" | sort -s -t $'\t' -k1,1n)
+  done < <(printf '%s\n' "${entries[@]}" | sort -s -t $'\t' -k1,1n))
+  mapfile -t lines <<<"$body"
+  if ((${#lines[@]} > max)); then
+    printf '%s\n' "${lines[@]:0:max-1}"
+    printf ' %s… ほか %d行%s\033[K\n' "$dim" $((${#lines[@]} - max + 1)) "$reset"
+  else
+    printf '%s\n' "${lines[@]}"
+  fi
 
   printf '\033[J\033[%d;1H %s%s%s\033[K' "$rows" "$dim" "$dir" "$reset"
 }
