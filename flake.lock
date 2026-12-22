@@ -3,11 +3,11 @@
     "agent-browser-skills": {
       "flake": false,
       "locked": {
-        "lastModified": 1797641405,
-        "narHash": "sha256-iM34l9wao6qeeVwqm2g8AEdPjpjkzdA77h3tlcBaJFI=",
+        "lastModified": 1797902715,
+        "narHash": "sha256-8t9ho17Pw6KVsg1jfhUtrh0T9mF3Oy0GjMHt54oYH/g=",
         "owner": "vercel-labs",
         "repo": "agent-browser",
-        "rev": "725eacb50a95c5fc43163c8e23b4bfd9c554e70a",
+        "rev": "4afc37cda839e2b6c6811c8967cfea98e8193492",
         "type": "github"
       },
       "original": {
