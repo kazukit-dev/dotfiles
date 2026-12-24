@@ -1,6 +1,4 @@
 {
-  username,
-  homedir,
   inputs,
   lib,
   config,
@@ -9,8 +7,6 @@
 {
   home = {
     stateVersion = "25.11";
-    inherit username;
-    homeDirectory = homedir;
     # programs.codex は、これが true のときだけ CODEX_HOME（~/.config/codex）に書き込む
     preferXdgDirectories = true;
   };
@@ -24,8 +20,6 @@
   ];
 
   programs = {
-    home-manager.enable = true;
-
     # nix-index-database: weekly updated package search database
     nix-index-database.comma.enable = true;
 
@@ -33,21 +27,15 @@
     direnv = {
       enable = true;
       nix-direnv.enable = true;
-      config.global = {
-        log_format = "-";
-        log_filter = "^$";
-      };
+      silent = true;
     };
   };
 
-  home.activation.createScreenShotsDir = lib.hm.dag.entryAfter [ "writeBoundary" ] ''
-    run mkdir -p "${config.home.homeDirectory}/Pictures/Screenshots"
-  '';
-  home.activation.createGhqDir = lib.hm.dag.entryAfter [ "writeBoundary" ] ''
-    run mkdir -p "${config.home.homeDirectory}/ghq"
-  '';
-  home.activation.createTmpDir = lib.hm.dag.entryAfter [ "writeBoundary" ] ''
-    run mkdir -p "${config.home.homeDirectory}/tmp"
+  home.activation.createDirectories = lib.hm.dag.entryAfter [ "writeBoundary" ] ''
+    run mkdir -p \
+      "${config.home.homeDirectory}/Pictures/Screenshots" \
+      "${config.home.homeDirectory}/ghq" \
+      "${config.home.homeDirectory}/tmp"
   '';
 
 }
