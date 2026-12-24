@@ -1,13 +1,20 @@
 name: Update flake
-description: Update a single flake input and create a PR for it
+description: Update one or more flake inputs and create a single PR for them
 inputs:
-  input:
-    description: Name of the flake input to update
+  name:
+    description: Name used for the PR branch and title
+    required: true
+  inputs:
+    description: Space-separated list of flake inputs to update together
     required: true
   cooldown-days:
     description: Lock the newest commit at least this many days old instead of the latest one (0 = latest; GitHub inputs only)
     required: false
     default: "0"
+  cooldown-exempt:
+    description: Space-separated list of inputs that ignore cooldown-days and take the latest revision
+    required: false
+    default: ""
   github-token:
     description: GitHub token used to look up the cooldown commit
     required: false
@@ -25,103 +32,98 @@ inputs:
 runs:
   using: composite
   steps:
-    - name: Read locked rev (before)
-      id: before
+    - name: Update inputs
+      id: update
       shell: bash
       env:
-        INPUT: ${{ inputs.input }}
-      run: |
-        set -euo pipefail
-        node_name=$(jq -r ".nodes.root.inputs[\"$INPUT\"] // \"\"" flake.lock)
-        if [ -z "$node_name" ]; then
-          echo "::error::input '$INPUT' not found in flake.lock"
-          exit 1
-        fi
-        rev=$(jq -r ".nodes[\"$node_name\"].locked.rev // \"\"" flake.lock)
-        last_modified=$(jq -r ".nodes[\"$node_name\"].locked.lastModified // 0" flake.lock)
-        echo "node=$node_name" >> "$GITHUB_OUTPUT"
-        echo "rev=$rev" >> "$GITHUB_OUTPUT"
-        echo "short-rev=${rev:0:7}" >> "$GITHUB_OUTPUT"
-        echo "last-modified=$last_modified" >> "$GITHUB_OUTPUT"
-    - name: Update input
-      shell: bash
-      env:
-        INPUT: ${{ inputs.input }}
-        NODE: ${{ steps.before.outputs.node }}
+        INPUTS: ${{ inputs.inputs }}
         COOLDOWN_DAYS: ${{ inputs.cooldown-days }}
+        COOLDOWN_EXEMPT: ${{ inputs.cooldown-exempt }}
         GH_TOKEN: ${{ inputs.github-token }}
       run: |
         set -euo pipefail
-        if [ "$COOLDOWN_DAYS" -eq 0 ]; then
-          nix flake update "$INPUT"
-          exit 0
-        fi
 
-        src_type=$(jq -r ".nodes[\"$NODE\"].original.type // \"\"" flake.lock)
-        if [ "$src_type" != "github" ]; then
-          echo "::error::cooldown-days needs a github input, but '$INPUT' is type=$src_type"
-          exit 1
-        fi
-        pinned_rev=$(jq -r ".nodes[\"$NODE\"].original.rev // \"\"" flake.lock)
-        if [ -n "$pinned_rev" ]; then
-          echo "skip $INPUT: pinned to rev $pinned_rev"
-          exit 0
-        fi
-        owner=$(jq -r ".nodes[\"$NODE\"].original.owner" flake.lock)
-        repo=$(jq -r ".nodes[\"$NODE\"].original.repo" flake.lock)
-        ref=$(jq -r ".nodes[\"$NODE\"].original.ref // \"\"" flake.lock)
+        lock_field() { # <node> <jq path>
+          jq -r --arg node "$1" ".nodes[\$node]$2 // \"\"" flake.lock
+        }
 
-        until=$(date -u -d "$COOLDOWN_DAYS days ago" +%Y-%m-%dT%H:%M:%SZ)
-        query="until=$until&per_page=1${ref:+&sha=$ref}"
-        sha=$(gh api "repos/$owner/$repo/commits?$query" --jq '.[0].sha // ""')
-        if [ -z "$sha" ]; then
-          echo "::notice::skip $INPUT: no commit in $owner/$repo older than $until"
-          exit 0
-        fi
-        echo "lock $INPUT to $sha (newest commit before $until)"
-        # Not `nix flake update`: it always takes the branch head. --override-input
-        # locks the given rev and keeps `original` as declared in flake.nix.
-        nix flake lock --override-input "$INPUT" "github:$owner/$repo/$sha"
-    - name: Read locked rev (after)
-      id: after
-      shell: bash
-      env:
-        NODE: ${{ steps.before.outputs.node }}
-      run: |
-        set -euo pipefail
-        rev=$(jq -r ".nodes[\"$NODE\"].locked.rev // \"\"" flake.lock)
-        last_modified=$(jq -r ".nodes[\"$NODE\"].locked.lastModified // 0" flake.lock)
-        echo "rev=$rev" >> "$GITHUB_OUTPUT"
-        echo "short-rev=${rev:0:7}" >> "$GITHUB_OUTPUT"
-        echo "last-modified=$last_modified" >> "$GITHUB_OUTPUT"
-        echo "date=$(date -u -d "@$last_modified" +%Y-%m-%d)" >> "$GITHUB_OUTPUT"
-    - name: Decide whether to proceed
-      id: decide
-      shell: bash
-      env:
-        INPUT: ${{ inputs.input }}
-        OLD: ${{ steps.before.outputs.rev }}
-        NEW: ${{ steps.after.outputs.rev }}
-        OLD_LAST: ${{ steps.before.outputs.last-modified }}
-        NEW_LAST: ${{ steps.after.outputs.last-modified }}
-        COOLDOWN_DAYS: ${{ inputs.cooldown-days }}
-      run: |
-        set -euo pipefail
-        if [ "$OLD" = "$NEW" ]; then
-          echo "no change for $INPUT (rev=$OLD)"
+        summary=""
+        for input in $INPUTS; do
+          node=$(jq -r --arg input "$input" '.nodes.root.inputs[$input] // ""' flake.lock)
+          if [ -z "$node" ]; then
+            echo "::error::input '$input' not found in flake.lock"
+            exit 1
+          fi
+          if [ -n "$(lock_field "$node" .original.rev)" ]; then
+            echo "skip $input: pinned to a rev"
+            continue
+          fi
+
+          days=$COOLDOWN_DAYS
+          case " $COOLDOWN_EXEMPT " in
+            *" $input "*) days=0 ;;
+          esac
+
+          old=$(lock_field "$node" .locked.rev)
+          old_last=$(lock_field "$node" .locked.lastModified)
+          backup=$(mktemp)
+          cp flake.lock "$backup"
+
+          if [ "$days" -eq 0 ]; then
+            nix flake update "$input"
+          else
+            src_type=$(lock_field "$node" .original.type)
+            if [ "$src_type" != "github" ]; then
+              echo "::error::cooldown-days needs a github input, but '$input' is type=$src_type"
+              exit 1
+            fi
+            owner=$(lock_field "$node" .original.owner)
+            repo=$(lock_field "$node" .original.repo)
+            ref=$(lock_field "$node" .original.ref)
+
+            until=$(date -u -d "$days days ago" +%Y-%m-%dT%H:%M:%SZ)
+            query="until=$until&per_page=1${ref:+&sha=$ref}"
+            sha=$(gh api "repos/$owner/$repo/commits?$query" --jq '.[0].sha // ""')
+            if [ -z "$sha" ]; then
+              echo "::notice::skip $input: no commit in $owner/$repo older than $until"
+              continue
+            fi
+            echo "lock $input to $sha (newest commit before $until)"
+            # Not `nix flake update`: it always takes the branch head. --override-input
+            # locks the given rev and keeps `original` as declared in flake.nix.
+            nix flake lock --override-input "$input" "github:$owner/$repo/$sha"
+          fi
+
+          # Locking can rename nodes, so look the input up again.
+          node=$(jq -r --arg input "$input" '.nodes.root.inputs[$input]' flake.lock)
+          new=$(lock_field "$node" .locked.rev)
+          new_last=$(lock_field "$node" .locked.lastModified)
+          if [ "$old" = "$new" ]; then
+            echo "no change for $input (rev=$old)"
+            cp "$backup" flake.lock
+            continue
+          fi
+          if [ "$days" -gt 0 ] && [ "${new_last:-0}" -le "${old_last:-0}" ]; then
+            echo "skip $input: cooldown commit $new is not newer than the locked $old"
+            cp "$backup" flake.lock
+            continue
+          fi
+          summary+="- **$input**: \`${old:0:7}\` → \`${new:0:7}\` (committed $(date -u -d "@$new_last" +%Y-%m-%d), cooldown $days days)"$'\n'
+        done
+
+        if [ -z "$summary" ]; then
           echo "proceed=false" >> "$GITHUB_OUTPUT"
           exit 0
         fi
-
-        if [ "$COOLDOWN_DAYS" -gt 0 ] && [ "$NEW_LAST" -le "$OLD_LAST" ]; then
-          echo "skip $INPUT: cooldown commit $NEW is not newer than the locked $OLD"
-          echo "proceed=false" >> "$GITHUB_OUTPUT"
-          exit 0
-        fi
-
-        echo "proceed=true" >> "$GITHUB_OUTPUT"
+        delimiter="$(openssl rand -hex 8)"
+        {
+          echo "proceed=true"
+          echo "summary<<${delimiter}"
+          printf '%s' "$summary"
+          echo "${delimiter}"
+        } >> "$GITHUB_OUTPUT"
     - name: Get flake.lock diff
-      if: steps.decide.outputs.proceed == 'true'
+      if: steps.update.outputs.proceed == 'true'
       id: diff
       shell: bash
       run: |
@@ -130,26 +132,26 @@ runs:
         git diff flake.lock >> "$GITHUB_OUTPUT"
         echo "${delimiter}" >> "$GITHUB_OUTPUT"
     - name: Create GitHub App token
-      if: steps.decide.outputs.proceed == 'true'
+      if: steps.update.outputs.proceed == 'true'
       uses: actions/create-github-app-token@acaece7d8da19e4b5d04e168913c70a76932682e # v3.5.0
       id: app-token
       with:
         app-id: ${{ inputs.pr-app-id }}
         private-key: ${{ inputs.pr-app-private-key }}
     - name: Create Pull Request
-      if: steps.decide.outputs.proceed == 'true'
+      if: steps.update.outputs.proceed == 'true'
       id: create-pr
       uses: peter-evans/create-pull-request@197560e40247a4a511e4a792e6dbcfbcabd37b03 # v8.1.4
       with:
         token: ${{ steps.app-token.outputs.token }}
         sign-commits: true
-        branch: update-flake/${{ inputs.input }}
-        commit-message: "chore(nix): update ${{ inputs.input }}"
-        title: "chore(nix): update ${{ inputs.input }}"
+        branch: update-flake/${{ inputs.name }}
+        commit-message: "chore(nix): update ${{ inputs.name }}"
+        title: "chore(nix): update ${{ inputs.name }}"
         body: |
-          ## Updated input
+          ## Updated inputs
 
-          - **${{ inputs.input }}**: `${{ steps.before.outputs.short-rev }}` → `${{ steps.after.outputs.short-rev }}` (committed ${{ steps.after.outputs.date }}, cooldown ${{ inputs.cooldown-days }} days)
+          ${{ steps.update.outputs.summary }}
 
           <details>
           <summary>flake.lock diff</summary>

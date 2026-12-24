@@ -14,7 +14,7 @@ let
     exec ${pkgs.bun}/bin/bunx difit@4.0.3 "$@"
   '';
   leaf = pkgs.writeShellScriptBin "leaf" ''
-    exec ${pkgs.bun}/bin/bunx @rivolink/leaf "$@"
+    exec ${pkgs.bun}/bin/bunx @rivolink/leaf@1.29.3 "$@"
   '';
   quint-language-server = pkgs.callPackage ../pkgs/quint-language-server.nix { };
   tree-sitter-quint = pkgs.tree-sitter-grammars.tree-sitter-quint;
@@ -27,6 +27,7 @@ in
         awscli2 # AWS command line interface
 
         # CLI Tools
+        bat # cat with syntax highlighting (used by zeno previews)
         curl # HTTP client
         eza # Modern replacement for ls with colors and git integration
         jq # Command-line JSON processor
@@ -42,6 +43,7 @@ in
         neovim # Vim-based text editor
         ast-grep # code search CLI
         ctx7 # context7 CLI
+        mcp-nixos # NixOS MCP server (used by .mcp.json and .codex/config.toml)
 
         # Development
         python314

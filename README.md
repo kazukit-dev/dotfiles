@@ -26,7 +26,7 @@ This repository provides a declarative and reproducible development environment 
 
     ```sh
     mkdir -p ~/ghq/github.com/kazukit-dev
-    git clone git@github.com:kazukit-dev/dotfiles.git > ~/ghq/github.com/kazukit-dev/
+    git clone git@github.com:kazukit-dev/dotfiles.git ~/ghq/github.com/kazukit-dev/dotfiles
     ```
 
 3. Move the installer's Nix configuration aside so that nix-darwin can manage it:
