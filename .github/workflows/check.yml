@@ -2,7 +2,7 @@ name: Check
 on:
   pull_request:
 jobs:
-  check:
+  lint:
     runs-on: ubuntu-26.04-arm
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -13,3 +13,55 @@ jobs:
         run: nix fmt -- --ci
       - name: Run linter
         run: nix flake check --show-trace
+  changes:
+    runs-on: ubuntu-latest
+    outputs:
+      nix: ${{ steps.diff.outputs.nix }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          # The PR merge commit and its first parent, the base branch
+          fetch-depth: 2
+      - id: diff
+        name: Detect changes that affect the macOS build
+        run: |
+          set -euo pipefail
+          files=$(git diff --name-only HEAD^1 HEAD -- \
+            '*.nix' flake.lock agents/skills \
+            .github/workflows/check.yml .github/actions/setup-nix)
+          echo "$files"
+          if [ -n "$files" ]; then
+            echo "nix=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "nix=false" >> "$GITHUB_OUTPUT"
+          fi
+  # `nix flake check` on Linux does not evaluate darwinConfigurations, so a
+  # broken macOS configuration only shows up in a real build.
+  build-macos:
+    needs: changes
+    if: needs.changes.outputs.nix == 'true'
+    runs-on: macos-26
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: ./.github/actions/setup-nix
+        with:
+          skipPush: true
+      - name: Build nix-darwin and home-manager configurations
+        run: nix build --show-trace --no-link .#darwinConfigurations.gabi.system
+  # The ruleset requires this job by name, so auto-merge waits for every job above.
+  check:
+    needs: [lint, changes, build-macos]
+    if: always()
+    runs-on: ubuntu-latest
+    steps:
+      - name: Require every job to pass
+        env:
+          LINT: ${{ needs.lint.result }}
+          CHANGES: ${{ needs.changes.result }}
+          NIX_CHANGED: ${{ needs.changes.outputs.nix }}
+          BUILD: ${{ needs.build-macos.result }}
+        run: |
+          echo "lint=$LINT changes=$CHANGES nix-changed=$NIX_CHANGED build-macos=$BUILD"
+          [ "$LINT" = success ]
+          [ "$CHANGES" = success ]
+          [ "$BUILD" = success ] || { [ "$BUILD" = skipped ] && [ "$NIX_CHANGED" = false ]; }

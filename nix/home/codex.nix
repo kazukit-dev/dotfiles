@@ -28,6 +28,8 @@ _: {
       # NPM_CONFIG_* が届かないと npx が ~/.npm と ~/.npmrc を使う
       mcp_servers =
         let
+          # @latest が公開直後の版を選ばないよう、公開から 7 日たった版だけを使う
+          npmEnv.NPM_CONFIG_MIN_RELEASE_AGE = "7";
           npmEnvVars = [
             "NPM_CONFIG_CACHE"
             "NPM_CONFIG_USERCONFIG"
@@ -37,11 +39,13 @@ _: {
           chrome-devtools = {
             command = "npx";
             args = [ "chrome-devtools-mcp@latest" ];
+            env = npmEnv;
             env_vars = npmEnvVars;
           };
           playwright = {
             command = "npx";
             args = [ "@playwright/mcp@latest" ];
+            env = npmEnv;
             env_vars = npmEnvVars;
           };
         };

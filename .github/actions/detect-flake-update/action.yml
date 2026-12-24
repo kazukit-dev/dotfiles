@@ -9,12 +9,20 @@ inputs:
     description: Space-separated list of flake inputs to exclude from the matrix
     required: false
     default: ""
+  group:
+    description: Space-separated list of inputs that must be updated together in one PR
+    required: false
+    default: ""
+  group-name:
+    description: Name of the grouped matrix entry
+    required: false
+    default: group
   github-token:
     description: GitHub token used to query upstream commits
     required: true
 outputs:
   matrix:
-    description: JSON array of input names suitable for matrix expansion
+    description: JSON array of {name, inputs} objects suitable for matrix expansion
     value: ${{ steps.build.outputs.matrix }}
 runs:
   using: composite
@@ -25,6 +33,8 @@ runs:
         GH_TOKEN: ${{ inputs.github-token }}
         TARGETS_INPUT: ${{ inputs.targets }}
         IGNORE_INPUT: ${{ inputs.ignore-targets }}
+        GROUP_INPUT: ${{ inputs.group }}
+        GROUP_NAME: ${{ inputs.group-name }}
       run: |
         set -euo pipefail
 
@@ -84,7 +94,15 @@ runs:
         if [ ${#RESULT[@]} -eq 0 ]; then
           MATRIX="[]"
         else
-          MATRIX=$(printf '%s\n' "${RESULT[@]}" | jq -Rcs 'split("\n") | map(select(length > 0))')
+          # One entry per input, except that an update to any member of the
+          # group brings in the whole group as a single entry.
+          MATRIX=$(printf '%s\n' "${RESULT[@]}" | jq -Rcs --arg group "$GROUP_INPUT" --arg name "$GROUP_NAME" '
+            ($group | split(" ") | map(select(length > 0))) as $members
+            | split("\n") | map(select(length > 0))
+            | (map(select(IN($members[]))) | length > 0) as $grouped
+            | map(select(IN($members[]) | not) | {name: ., inputs: .})
+            + (if $grouped then [{name: $name, inputs: ($members | join(" "))}] else [] end)
+          ')
         fi
 
         echo "matrix=$MATRIX" >> "$GITHUB_OUTPUT"

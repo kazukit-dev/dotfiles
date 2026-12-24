@@ -23,6 +23,10 @@ jobs:
         with:
           targets: ${{ inputs.targets }}
           ignore-targets: "llm-agents"
+          # nix-darwin refuses to evaluate when its release differs from nixpkgs',
+          # so separate PRs would each fail at every release bump.
+          group: "nixpkgs nix-darwin home-manager"
+          group-name: nixpkgs-nix-darwin-home-manager
           github-token: ${{ github.token }}
   update:
     needs: detect
@@ -31,7 +35,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        input: ${{ fromJSON(needs.detect.outputs.matrix) }}
+        include: ${{ fromJSON(needs.detect.outputs.matrix) }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: ./.github/actions/setup-nix
@@ -40,8 +44,11 @@ jobs:
           skipPush: true
       - uses: ./.github/actions/update-flake
         with:
-          input: ${{ matrix.input }}
-          cooldown-days: ${{ fromJSON('{"home-manager":7,"nix-darwin":7}')[matrix.input] || 0 }}
+          name: ${{ matrix.name }}
+          inputs: ${{ matrix.inputs }}
+          cooldown-days: "7"
+          # nixpkgs-weekly already ships only revisions public for 7+ days.
+          cooldown-exempt: nixpkgs
           pr-app-id: ${{ vars.PULL_REQUEST_APP_ID }}
           pr-app-private-key: ${{ secrets.PULL_REQUEST_APP_PRIVATE_KEY }}
           auto-merge: "true"
