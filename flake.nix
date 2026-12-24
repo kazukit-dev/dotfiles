@@ -118,7 +118,6 @@
         { config, pkgs, ... }:
         {
           treefmt = {
-            projectRootFile = "flake.nix";
             programs = {
               # Nix
               nixfmt.enable = true;
@@ -147,7 +146,6 @@
             treefmt = {
               enable = true;
               verbose = true;
-              packageOverrides.treefmt = config.treefmt.build.wrapper;
             };
             deadnix = {
               enable = true;
@@ -163,61 +161,46 @@
             };
           };
 
-          devShells.default = pkgs.mkShell {
-            inherit (config.pre-commit) shellHook;
-            packages = config.pre-commit.settings.enabledPackages;
-          };
+          devShells.default = config.pre-commit.devShell;
 
           apps = {
             switch = {
-              type = "app";
               meta.description = "Build, show the package diff with nh, then apply the nix-darwin configuration";
-              program = toString (
-                pkgs.writeShellScript "switch" ''
-                  exec ${pkgs.nh}/bin/nh darwin switch --ask --hostname gabi .
-                ''
-              );
+              program = pkgs.writeShellScriptBin "switch" ''
+                exec ${pkgs.nh}/bin/nh darwin switch --ask --hostname gabi .
+              '';
             };
             update = {
-              type = "app";
               meta.description = "Update flake.lock dependencies";
-              program = toString (
-                pkgs.writeShellScript "update" ''
-                  set -e
-                  echo "Updating flake.lock..."
-                  nix flake update
-                  echo "Done!"
-                ''
-              );
+              program = pkgs.writeShellScriptBin "update" ''
+                set -e
+                echo "Updating flake.lock..."
+                nix flake update
+                echo "Done!"
+              '';
             };
             lgtm = {
-              type = "app";
               meta.description = "Start the local Grafana OTel LGTM stack (args are passed to docker compose)";
-              program = toString (
-                pkgs.writeShellScript "lgtm" ''
-                  set -e
-                  colima status >/dev/null 2>&1 || colima start
-                  if [ "$#" -eq 0 ]; then
-                    set -- up -d
-                  fi
-                  docker compose -f ${./config/otel-lgtm/compose.yaml} "$@"
-                  if [ "$1" = "up" ]; then
-                    echo "Grafana: http://localhost:3000 (admin / admin)"
-                  fi
-                ''
-              );
+              program = pkgs.writeShellScriptBin "lgtm" ''
+                set -e
+                colima status >/dev/null 2>&1 || colima start
+                if [ "$#" -eq 0 ]; then
+                  set -- up -d
+                fi
+                docker compose -f ${./config/otel-lgtm/compose.yaml} "$@"
+                if [ "$1" = "up" ]; then
+                  echo "Grafana: http://localhost:3000 (admin / admin)"
+                fi
+              '';
             };
             secrets = {
-              type = "app";
               meta.description = "Run gitleaks on entire repository";
-              program = toString (
-                pkgs.writeShellScript "secrets" ''
-                  set -e
-                  echo "Running gitleaks on entire repository..."
-                  ${pkgs.gitleaks}/bin/gitleaks git --verbose --redact
-                  echo "Done!"
-                ''
-              );
+              program = pkgs.writeShellScriptBin "secrets" ''
+                set -e
+                echo "Running gitleaks on entire repository..."
+                ${pkgs.gitleaks}/bin/gitleaks git --verbose --redact
+                echo "Done!"
+              '';
             };
           };
 
@@ -226,13 +209,12 @@
       flake = {
         darwinConfigurations.gabi =
           let
-            system = "aarch64-darwin";
             username = "kazuki";
             homedir = "/Users/${username}";
             dotfilesPath = "${homedir}/ghq/github.com/kazukit-dev/dotfiles";
           in
           inputs.nix-darwin.lib.darwinSystem {
-            inherit system;
+            specialArgs = { inherit username homedir; };
             modules = [
               inputs.nix-homebrew.darwinModules.nix-homebrew
               {
@@ -242,10 +224,13 @@
                   autoMigrate = true;
                 };
               }
-              (import ./nix/darwin { inherit username homedir; })
+              ./nix/darwin
               inputs.home-manager.darwinModules.home-manager
               {
-                nixpkgs.config.allowUnfree = true;
+                nixpkgs = {
+                  hostPlatform = "aarch64-darwin";
+                  config.allowUnfree = true;
+                };
                 home-manager = {
                   useGlobalPkgs = true;
                   useUserPackages = true;
