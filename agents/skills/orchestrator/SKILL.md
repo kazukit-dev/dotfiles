@@ -4,7 +4,7 @@ description: |-
   Rex で、頼まれた仕事ごとに新しいタブを開いて Claude Code を worktree で起動する。kazuki-mode で実装と PR の作成まで進めさせ、終わったタブを閉じる。自分はユーザーとエージェントのハブになり、実装はしない。「オーケストレートして」「タブで並列に進めて」「エージェントに任せて」と頼まれたときに使う。
 metadata:
   author: kazukit
-  version: 0.4.0
+  version: 0.4.1
 ---
 
 # Orchestrator
@@ -42,7 +42,8 @@ rex run -b "$REX_BLOCK" --split=right --ratio 40 --focus=false --label board --c
 
    ```sh
    rex window new <name> -c "$repo" --env CLAUDE_CONFIG_DIR --focus=false --json -- \
-     claude -n <name> -w <name> --permission-mode auto --add-dir "$dir"
+     claude -n <name> -w <name> --permission-mode auto --add-dir "$dir" \
+       --append-system-prompt "コードに関わる指示を受けたら kazuki-mode スキルに従う。その内容が会話に見当たらなければ、読み込み直してから進める。"
    ```
 
 4. `SendMessage` で依頼する。`to` はワーカーの名前で、`notify_when_idle: true` を付ける。`<self>` は `ListAgents` の先頭行に出る自分の名前

@@ -1,46 +1,52 @@
 {
   lib,
   buildNpmPackage,
-  fetchFromGitHub,
+  fetchurl,
+  makeWrapper,
 }:
 buildNpmPackage (finalAttrs: {
   pname = "quint-language-server";
-  version = "0.19.0";
+  version = "0.21.0";
 
-  # The repository tags only the quint CLI, not the language server, so pin
-  # the "VSCode Release v0.19.0" commit instead of a tag.
-  src = fetchFromGitHub {
-    owner = "informalsystems";
-    repo = "quint";
-    rev = "cd48c45ab17f524415f9d72df60d8c3c59c5e4cb";
-    hash = "sha256-62A3Q+4xAq0c7sXtpWIOgLO+Y6DdGMKGHKyLVDD3oDY=";
+  # Use the compiled package from npm: the repository's source does not build
+  # on its own, because complete.ts imports a type from vscode-languageclient,
+  # which the server does not declare as a dependency.
+  src = fetchurl {
+    url = "https://registry.npmjs.org/@informalsystems/quint-language-server/-/quint-language-server-${finalAttrs.version}.tgz";
+    hash = "sha256-rPUtBx2EickgINMRigN61sN47iblw8nVNFekmeAn1G0=";
   };
 
-  sourceRoot = "${finalAttrs.src.name}/vscode/quint-vscode/server";
+  # The npm package has no lockfile, so take it from the "VSCode Release
+  # v0.21.0" commit. The repository tags only the quint CLI. Update the commit
+  # together with the version.
+  packageLock = fetchurl {
+    url = "https://raw.githubusercontent.com/quint-co/quint/6bf7318b64674b643494f06c0a6d2c29e233971c/vscode/quint-vscode/server/package-lock.json";
+    hash = "sha256-TkFzzqhIB0Uj3mzXRfXCuh0YghQmNUAreqw459lbVUI=";
+  };
 
-  npmDepsHash = "sha256-BT5KN9E5aRUIJQR0zGlT00tDmRpS2oFF/yOdQOPIGgQ=";
-
-  # Upstream compiles inside the extension's tree, where vscode-languageclient
-  # is resolvable from the parent node_modules. The server's own lockfile lacks
-  # it, so tsc fails. The import is type-only, and vscode-languageserver
-  # exports the same MarkupContent type.
   postPatch = ''
-    substituteInPlace src/complete.ts \
-      --replace-fail "from 'vscode-languageclient'" "from 'vscode-languageserver'"
-
-    # Upstream writes its logs to $HOME with no option to move them.
-    substituteInPlace src/logger.ts \
-      --replace-fail "const logFile = path.join(" "const stateDir = path.join(process.env.XDG_STATE_HOME || path.join(os.homedir(), '.local', 'state'), 'quint')
-    fs.mkdirSync(stateDir, { recursive: true })
-    const logFile = path.join(" \
-      --replace-fail "process.env.HOME ?? // Unix-like systems" "stateDir ?? // Unix-like systems"
+    cp ${finalAttrs.packageLock} package-lock.json
   '';
 
-  npmBuildScript = "compile";
+  npmDepsHash = "sha256-/mAjoA/OSbyQx2xYcODnQbDxB3FP/o5wIxAl9uTYdMs=";
+
+  # Already compiled. The "prepare" script would compile again during npm pack.
+  dontNpmBuild = true;
+  npmPackFlags = [ "--ignore-scripts" ];
+
+  nativeBuildInputs = [ makeWrapper ];
+
+  # The server writes its logs to $HOME with no option to move them, so point
+  # HOME at the XDG state directory for this process only.
+  postFixup = ''
+    wrapProgram $out/bin/quint-language-server \
+      --run 'export HOME="''${XDG_STATE_HOME:-$HOME/.local/state}/quint"' \
+      --run 'mkdir -p "$HOME"'
+  '';
 
   meta = {
     description = "Language server for the Quint specification language";
-    homepage = "https://github.com/informalsystems/quint";
+    homepage = "https://github.com/quint-co/quint";
     license = lib.licenses.asl20;
     mainProgram = "quint-language-server";
   };
