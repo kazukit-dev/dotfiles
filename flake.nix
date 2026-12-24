@@ -125,7 +125,12 @@
               # Lua
               stylua.enable = true;
               # Shell
-              shfmt.enable = true;
+              # Set the style explicitly because treefmt-nix defaults can change.
+              shfmt = {
+                enable = true;
+                indent_size = 2;
+                simplify = true;
+              };
               # Toml
               taplo.enable = true;
               # Yaml
