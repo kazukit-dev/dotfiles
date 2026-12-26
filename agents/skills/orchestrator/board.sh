@@ -60,19 +60,38 @@ pr_of() {
 }
 
 read_issues() {
-  local l
+  local l n=0
   todo=() checked=()
   [ -s "$dir/$1.issues" ] || return
   while IFS= read -r l || [ -n "$l" ]; do
     l=${l%$'\r'}
     l=${l//[[:cntrl:]]/ }
     [[ $l =~ ^[[:space:]]*-[[:space:]]\[([\ xX])\][[:space:]]+([^[:space:]].*)$ ]] || continue
+    n=$((n + 1))
     if [ "${BASH_REMATCH[1]}" = " " ]; then
-      todo+=("${BASH_REMATCH[2]}")
+      todo+=("$n"$'\t'"${BASH_REMATCH[2]}")
     else
-      checked+=("${BASH_REMATCH[2]}")
+      checked+=("$n"$'\t'"${BASH_REMATCH[2]}")
     fi
   done <"$dir/$1.issues"
+}
+
+issue() {
+  local mark=$1 color=$2 w=$3 num=$4 text=$5 avail=$(($6 - 7 - $3)) ch c cur="" used=0 k first=1
+  ((avail < 2)) && avail=2
+  for ((k = 0; k <= ${#text}; k++)); do
+    ch=${text:k:1} c=1
+    [[ $ch == [　-〿぀-ヿ一-鿿＀-｠] ]] && c=2
+    if ((k == ${#text} || used + c > avail)); then
+      if ((first)); then
+        printf '   %s%s %*s %s%s\033[K\n' "$color" "$mark" "$w" "$num" "$cur" "$reset"
+      else
+        printf '   %s  %*s %s%s\033[K\n' "$color" "$w" '' "$cur" "$reset"
+      fi
+      first=0 cur="" used=0
+    fi
+    cur+=$ch used=$((used + c))
+  done
 }
 
 right() {
@@ -145,28 +164,22 @@ agent() {
   esac
 
   read_issues "$name"
-  local i shown=0 total=$((${#todo[@]} + ${#checked[@]}))
+  local i w=$((${#todo[@]} + ${#checked[@]}))
+  w=${#w}
   for i in "${todo[@]}"; do
-    ((shown < 3)) || break
-    printf '   %s☐ %s%s\033[K\n' "$yellow" "$i" "$reset"
-    shown=$((shown + 1))
+    issue ☐ "$yellow" "$w" "${i%%$'\t'*}" "${i#*$'\t'}" "$cols"
   done
   for i in "${checked[@]}"; do
-    ((shown < 3)) || break
-    printf '   %s☑ %s%s\033[K\n' "$dim" "$i" "$reset"
-    shown=$((shown + 1))
+    issue ☑ "$dim" "$w" "${i%%$'\t'*}" "${i#*$'\t'}" "$cols"
   done
-  ((total > shown)) && printf '   %sほか %d件%s\033[K\n' "$dim" $((total - shown)) "$reset"
   [ "$state" = done ] && return
 
-  local history at msg k=0 n mark=├
+  local history at msg k=0
   history=$(tail -n 3 "$dir/$name.log" 2>/dev/null | awk '{ l[NR] = $0 } END { for (i = NR; i > 0; i--) print l[i] }')
-  n=$(grep -c . <<<"$history")
   while IFS=$'\t' read -r at msg; do
     [ -n "$at" ] || continue
     k=$((k + 1))
-    ((k == n)) && mark=└
-    printf '   %s%s%s %s%s%s  %s%s%s\033[K\n' "$line" "$mark" "$reset" "$dim" "${at%:*}" "$reset" \
+    printf '\001%d   %s├%s %s%s%s  %s%s%s\033[K\n' "$k" "$line" "$reset" "$dim" "${at%:*}" "$reset" \
       "$( ((k == 1)) && echo "$fg" || echo "$dim")" "$msg" "$reset"
   done <<<"$history"
 }
@@ -249,6 +262,25 @@ render() {
     printf '\033[K\n'
   done < <(printf '%s\n' "${entries[@]}" | sort -s -t $'\t' -k1,1n))
   mapfile -t lines <<<"$body"
+  [ "${lines[-1]}" = $'\033[K' ] && unset 'lines[-1]'
+  local l i keep=3 rest=${#lines[@]} logs=(0 0 0 0) shown=()
+  for l in "${lines[@]}"; do
+    [[ $l == $'\001'* ]] && logs[${l:1:1}]=$((${logs[${l:1:1}]} + 1))
+  done
+  while ((keep > 0 && rest > max)); do
+    rest=$((rest - ${logs[keep]}))
+    keep=$((keep - 1))
+  done
+  for ((i = 0; i < ${#lines[@]}; i++)); do
+    l=${lines[i]}
+    if [[ $l == $'\001'* ]]; then
+      ((${l:1:1} > keep)) && continue
+      l=${l:2}
+      [[ ${lines[i + 1]:-} == $'\001'* ]] && ((${lines[i + 1]:1:1} <= keep)) || l=${l/├/└}
+    fi
+    shown+=("$l")
+  done
+  lines=("${shown[@]}")
   if ((${#lines[@]} > max)); then
     ((max > 1)) && printf '%s\n' "${lines[@]:0:max-1}"
     printf ' %s… ほか %d行%s\033[K\n' "$dim" $((${#lines[@]} - max + 1)) "$reset"
