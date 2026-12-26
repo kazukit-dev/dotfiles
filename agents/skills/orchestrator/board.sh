@@ -15,8 +15,13 @@ aqua=$(c 8ea4a2)
 yellow=$(c c4b28a)
 red=$(c c4746e)
 green=$(c 87a987)
+violet=$(c 9a8fbd)
+orange=$(c b6927b)
+palette=("$aqua" "$green" "$yellow" "$violet" "$orange")
 spinner=(⠋ ⠙ ⠹ ⠸ ⠼ ⠴ ⠦ ⠧ ⠇ ⠏)
 tick=0
+offset=0
+seen=0
 prs='[]'
 declare -A pstate activity
 
@@ -72,6 +77,40 @@ read_issues() {
 
 right() {
   printf '%*s%s' $(($1 - $(width "$2"))) '' "$3"
+}
+
+chat() {
+  local h=$1 cols=$2 total=$3 shown=("${@:4}")
+  local l at from to msg name i=0 maxw=0 w fill count="${total}件" newer="" newer_plain=""
+  ((offset > 0)) && newer_plain="↓ ${offset}件新しい  " newer="${yellow}↓ ${offset}件新しい${reset}  "
+  local -A colors=([hub]=$blue)
+  for name in $(cat "$dir/order" 2>/dev/null); do
+    colors[$name]=${palette[i % ${#palette[@]}]}
+    i=$((i + 1))
+  done
+  for l in "${shown[@]}"; do
+    l=${l#*$'\t'}
+    from=${l%%$'\t'*}
+    w=$(width "${from//[[:cntrl:]]/ }")
+    ((w > maxw)) && maxw=$w
+  done
+
+  fill=$((cols - 11 - $(width "$newer_plain$count")))
+  ((fill < 0)) && fill=0
+  printf -v l '%*s' "$fill" ''
+  printf ' %s──%s%s%s chat %s%s%s%s %s%s%s\033[K\n' "$line" "$reset" "$bold" "$blue" "$reset" \
+    "$line" "${l// /─}" "$reset" "$newer$dim" "$count" "$reset"
+  for ((i = ${#shown[@]}; i < h - 1; i++)); do printf '\033[K\n'; done
+
+  for l in "${shown[@]}"; do
+    at=${l%%$'\t'*} l=${l#*$'\t'}
+    from=${l%%$'\t'*} l=${l#*$'\t'}
+    to=${l%%$'\t'*} msg=${l#*$'\t'}
+    at=${at//[[:cntrl:]]/ } from=${from//[[:cntrl:]]/ } to=${to//[[:cntrl:]]/ } msg=${msg//[[:cntrl:]]/ }
+    printf ' %s%s%s  %s%s%s%s%*s  %s@%s%s %s%s%s\033[K\n' "$dim" "$at" "$reset" \
+      "$bold" "${colors[${from:-_}]:-$fg}" "$from" "$reset" $((maxw - $(width "$from"))) '' \
+      "${colors[${to:-_}]:-$fg}" "$to" "$reset" "$fg" "$msg" "$reset"
+  done
 }
 
 agent() {
@@ -184,10 +223,26 @@ render() {
     "${yellow}${spin} ${working} working${reset}  ${red}▲ ${needs} needs you${reset}  ${green}✓ ${finished} done${reset}"
   printf '\033[K\n\033[K\n'
 
+  local row=3
   if ((${#entries[@]} == 0)); then
     printf ' %sエージェントの起動を待っています%s\033[K\n' "$dim" "$reset"
+    row=4
   fi
-  local rank body lines max=$((rows - 3))
+  local messages=() h=0
+  [ -s "$dir/chat" ] && mapfile -t messages < <(awk -F'\t' 'NF >= 4' "$dir/chat")
+  if ((${#messages[@]} > 0)); then
+    h=$((rows / 3))
+    ((h > 10)) && h=10
+    ((h < 2)) && h=0
+  fi
+  ((offset > 0 && ${#messages[@]} > seen)) && offset=$((offset + ${#messages[@]} - seen))
+  seen=${#messages[@]}
+  local top=$((${#messages[@]} - h + 1))
+  ((h == 0 || top < 0)) && top=0
+  ((offset > top)) && offset=$top
+  ((offset < 0)) && offset=0
+
+  local rank body lines max=$((rows - 3 - h))
   body=$(while IFS=$'\t' read -r rank name state stage waiting; do
     [ -n "$name" ] || continue
     agent "$name" "$state" "$stage" "$waiting" "$spin" "$cols"
@@ -195,19 +250,51 @@ render() {
   done < <(printf '%s\n' "${entries[@]}" | sort -s -t $'\t' -k1,1n))
   mapfile -t lines <<<"$body"
   if ((${#lines[@]} > max)); then
-    printf '%s\n' "${lines[@]:0:max-1}"
+    ((max > 1)) && printf '%s\n' "${lines[@]:0:max-1}"
     printf ' %s… ほか %d行%s\033[K\n' "$dim" $((${#lines[@]} - max + 1)) "$reset"
+    row=$((row + max))
   else
     printf '%s\n' "${lines[@]}"
+    row=$((row + ${#lines[@]}))
   fi
 
-  printf '\033[J\033[%d;1H %s%s%s\033[K' "$rows" "$dim" "$dir" "$reset"
+  local log
+  if ((h > 0)); then
+    local end=$((${#messages[@]} - offset))
+    local n=$((end < h - 1 ? end : h - 1))
+    log=$(chat "$h" "$cols" "${#messages[@]}" "${messages[@]:end-n:n}")
+  fi
+  for (( ; row < rows - h; row++)); do printf '\033[K\n'; done
+  ((h > 0)) && printf '\033[%d;1H%s' $((rows - h)) "$log"
+  printf '\033[%d;1H %s%s%s\033[K' "$rows" "$dim" "$dir" "$reset"
 }
 
+keys() {
+  local k a b
+  IFS= read -rsn1 -t 0.1 k || return
+  while :; do
+    if [ "$k" = $'\033' ]; then
+      IFS= read -rsn1 -t 0.01 a
+      IFS= read -rsn1 -t 0.01 b
+      case $a$b in
+      '[A' | OA) offset=$((offset + 1)) ;;
+      '[B' | OB) offset=$((offset - 1)) ;;
+      esac
+    fi
+    IFS= read -rsn1 -t 0.001 k || break
+  done
+}
+
+tty=$(stty -g 2>/dev/null)
+stty -echo -icanon 2>/dev/null
 printf '\033[?1049h\033[?25l\033[?7l\033[2J'
-trap 'printf "\033[?25h\033[?7h\033[?1049l"; exit' INT TERM EXIT
+trap 'printf "\033[?25h\033[?7h\033[?1049l"; [ -n "$tty" ] && stty "$tty" 2>/dev/null; exit' INT TERM EXIT
 trap 'printf "\033[2J"' WINCH
 while :; do
   render
-  sleep 0.1
+  if [ -t 0 ]; then
+    keys
+  else
+    sleep 0.1
+  fi
 done
