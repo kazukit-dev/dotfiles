@@ -4,7 +4,7 @@ description: |-
   Rex で、頼まれた仕事ごとに新しいタブを開いて Claude Code を worktree で起動する。kazuki-mode で実装と PR の作成まで進めさせ、終わったタブを閉じる。自分はユーザーとエージェントのハブになり、実装はしない。「オーケストレートして」「タブで並列に進めて」「エージェントに任せて」と頼まれたときに使う。
 metadata:
   author: kazukit
-  version: 0.4.1
+  version: 0.4.2
 ---
 
 # Orchestrator

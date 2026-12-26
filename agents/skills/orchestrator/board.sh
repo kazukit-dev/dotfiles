@@ -204,8 +204,9 @@ render() {
   printf '\033[J\033[%d;1H %s%s%s\033[K' "$rows" "$dim" "$dir" "$reset"
 }
 
-printf '\033[?25l\033[?7l\033[2J'
-trap 'printf "\033[?25h\033[?7h"; exit' INT TERM EXIT
+printf '\033[?1049h\033[?25l\033[?7l\033[2J'
+trap 'printf "\033[?25h\033[?7h\033[?1049l"; exit' INT TERM EXIT
+trap 'printf "\033[2J"' WINCH
 while :; do
   render
   sleep 0.1
