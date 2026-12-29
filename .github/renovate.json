@@ -5,10 +5,17 @@
   "nix": {
     "enabled": false
   },
-  "packageRules": [],
+  "packageRules": [
+    {
+      "description": "A digest update ages against the original release date, so a moved tag would skip minimumReleaseAge",
+      "matchUpdateTypes": ["digest"],
+      "automerge": false
+    }
+  ],
   "semanticCommits": "enabled",
   "commitMessagePrefix": "chore(ci):",
   "prHourlyLimit": 0,
   "prConcurrentLimit": 10,
+  "minimumReleaseAge": "7 days",
   "automerge": true
 }

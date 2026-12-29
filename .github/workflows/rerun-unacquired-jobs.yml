@@ -1,0 +1,46 @@
+name: Rerun unacquired jobs
+on:
+  # Not workflow_run: an immediate rerun tends to hit the same runner shortage.
+  schedule:
+    - cron: "17 * * * *"
+  workflow_dispatch:
+permissions:
+  actions: write
+  checks: read
+concurrency:
+  group: ${{ github.workflow }}
+jobs:
+  rerun:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Rerun jobs that never got a runner
+        env:
+          GH_TOKEN: ${{ github.token }}
+          MAX_ATTEMPTS: "5"
+        run: |
+          set -euo pipefail
+          repo="repos/$GITHUB_REPOSITORY"
+
+          for workflow in check.yml build-nix.yml; do
+            # Only the newest run of each branch: rerunning an older one would
+            # cancel the newer one in its concurrency group.
+            runs=$(gh api "$repo/actions/workflows/$workflow/runs?per_page=100" --jq "
+              [.workflow_runs[] | select(.created_at > (now - 86400 | todate))]
+              | group_by(.head_branch)[] | max_by(.run_number)
+              | select(.conclusion == \"failure\" and .run_attempt < $MAX_ATTEMPTS)
+              | .id")
+            for run in $runs; do
+              cancelled=$(gh api "$repo/actions/runs/$run/jobs?per_page=100" \
+                --jq '.jobs[] | select(.conclusion == "cancelled") | .id')
+              for job in $cancelled; do
+                unacquired=$(gh api "$repo/check-runs/$job/annotations" \
+                  --jq 'any(.[]; .message | startswith("The job was not acquired by Runner"))')
+                if [ "$unacquired" = true ]; then
+                  # Not rerun-failed-jobs, which would also rerun jobs that really failed.
+                  gh api --method POST "$repo/actions/jobs/$job/rerun"
+                  echo "Rerunning job $job of run $run"
+                  break
+                fi
+              done
+            done
+          done

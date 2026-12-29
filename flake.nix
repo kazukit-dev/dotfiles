@@ -166,6 +166,13 @@
             };
           };
 
+          # The pre-commit hook scans only the staged diff, which is empty in CI.
+          checks.gitleaks = pkgs.runCommand "gitleaks" { nativeBuildInputs = [ pkgs.gitleaks ]; } ''
+            cd ${./.}
+            gitleaks dir --redact=100 --verbose --no-color --no-banner .
+            touch "$out"
+          '';
+
           devShells.default = config.pre-commit.devShell;
 
           apps = {
