@@ -18,6 +18,7 @@
     inputs.nix-index-database.homeModules.nix-index
     inputs.agent-skills.homeManagerModules.default
     ./dotfiles.nix
+    ./git.nix
     ./packages.nix
     ./agent-skills.nix
     ./codex.nix
