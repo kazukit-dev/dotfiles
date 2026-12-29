@@ -47,9 +47,10 @@ return {
       local function lint_buffer()
         lint.try_lint(nil, { ignore_errors = true })
 
-        -- GitHub Actions workflow files have plain "yaml" filetype,
+        -- GitHub Actions workflow and action files have plain "yaml" filetype,
         -- so trigger arbitre by path instead of filetype
-        if vim.api.nvim_buf_get_name(0):match("%.github/workflows/") then
+        local path = vim.api.nvim_buf_get_name(0)
+        if path:match("%.github/workflows/") or path:match("/action%.ya?ml$") then
           lint.try_lint("arbitre")
         end
       end

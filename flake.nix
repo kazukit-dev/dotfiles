@@ -18,8 +18,6 @@
     # Not nixos-unstable from GitHub: that would lock revisions with no cooldown.
     # Determinate's nixpkgs-weekly only ships revisions public for 7+ days.
     nixpkgs.url = "https://flakehub.com/f/DeterminateSystems/nixpkgs-weekly/0.1";
-    # Only for arbitre. Remove with nix/pkgs/arbitre-bin.nix once `nixpkgs` has a cached arbitre 3.1.0 or later.
-    nixpkgs-arbitre.url = "github:NixOS/nixpkgs/c6886d43ba48ee635b6fdd0959ce725b4d72efd2";
     treefmt-nix = {
       url = "github:numtide/treefmt-nix";
       inputs.nixpkgs.follows = "nixpkgs";
@@ -117,20 +115,9 @@
       ];
 
       perSystem =
-        {
-          config,
-          pkgs,
-          system,
-          ...
-        }:
+        { config, pkgs, ... }:
         let
-          arbitre =
-            # Not nixpkgs' arbitre on Linux: one of its tests needs the network, so
-            # Hydra fails to build it and CI would compile it from source every time.
-            if pkgs.stdenv.hostPlatform.isLinux then
-              pkgs.callPackage ./nix/pkgs/arbitre-bin.nix { }
-            else
-              inputs.nixpkgs-arbitre.legacyPackages.${system}.arbitre;
+          arbitre = pkgs.callPackage ./nix/pkgs/arbitre.nix { };
         in
         {
           treefmt = {
