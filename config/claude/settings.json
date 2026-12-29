@@ -61,7 +61,7 @@
     }
   },
   "cleanupPeriodDays": 14,
-  "model": "opus",
+  "model": "claude-opus-5-6",
   "tui": "fullscreen",
   "statusLine": {
     "type": "command",
