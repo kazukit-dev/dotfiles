@@ -29,7 +29,8 @@ jobs:
             runs=$(gh api "$repo/actions/workflows/$workflow/runs?per_page=100" --jq "
               [.workflow_runs[] | select(.created_at > (now - 86400 | todate))]
               | group_by(.head_branch)[] | max_by(.run_number)
-              | select(.conclusion == \"failure\" and .run_attempt < $MAX_ATTEMPTS)
+              | select(.conclusion == \"failure\" or .conclusion == \"cancelled\")
+              | select(.run_attempt < $MAX_ATTEMPTS)
               | .id")
             for run in $runs; do
               cancelled=$(gh api "$repo/actions/runs/$run/jobs?per_page=100" \
