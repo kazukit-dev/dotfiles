@@ -101,11 +101,13 @@ in
 
         # Neovim Formatters & Linters
         shellcheck # Shell script linter
-        actionlint # GitHub Actions workflow linter
         nixfmt # Nix formatter
         stylua # Lua formatter
         typos # Source code spell checker
       ])
+      ++ [
+        inputs.nixpkgs-arbitre.legacyPackages.${pkgs.stdenv.hostPlatform.system}.arbitre # GitHub Actions workflow linter
+      ]
       # Built against llm-agents' own pinned nixpkgs so binaries come from
       # cache.numtide.com; do NOT route these through our nixpkgs (see the
       # llm-agents input comment in flake.nix).

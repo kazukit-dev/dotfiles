@@ -128,16 +128,20 @@ runs:
       shell: bash
       run: |
         delimiter="$(openssl rand -hex 8)"
-        echo "content<<${delimiter}" >> "$GITHUB_OUTPUT"
-        git diff flake.lock >> "$GITHUB_OUTPUT"
-        echo "${delimiter}" >> "$GITHUB_OUTPUT"
+        {
+          echo "content<<${delimiter}"
+          git diff flake.lock
+          echo "${delimiter}"
+        } >> "$GITHUB_OUTPUT"
     - name: Create GitHub App token
       if: steps.update.outputs.proceed == 'true'
       uses: actions/create-github-app-token@acaece7d8da19e4b5d04e168913c70a76932682e # v3.5.0
       id: app-token
       with:
-        app-id: ${{ inputs.pr-app-id }}
+        client-id: ${{ inputs.pr-app-id }}
         private-key: ${{ inputs.pr-app-private-key }}
+        permission-contents: write
+        permission-pull-requests: write
     - name: Create Pull Request
       if: steps.update.outputs.proceed == 'true'
       id: create-pr
@@ -148,6 +152,7 @@ runs:
         branch: update-flake/${{ inputs.name }}
         commit-message: "chore(nix): update ${{ inputs.name }}"
         title: "chore(nix): update ${{ inputs.name }}"
+        labels: dependencies,nix
         body: |
           ## Updated inputs
 
@@ -161,13 +166,6 @@ runs:
           ```
 
           </details>
-    - name: Add labels
-      if: steps.create-pr.outputs.pull-request-number
-      shell: bash
-      env:
-        GH_TOKEN: ${{ steps.app-token.outputs.token }}
-        PR_NUMBER: ${{ steps.create-pr.outputs.pull-request-number }}
-      run: gh pr edit "$PR_NUMBER" --add-label "dependencies,nix"
     - name: Enable auto-merge
       if: steps.create-pr.outputs.pull-request-number && inputs.auto-merge == 'true'
       shell: bash
