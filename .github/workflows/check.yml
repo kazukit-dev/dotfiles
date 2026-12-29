@@ -24,6 +24,7 @@ jobs:
     timeout-minutes: 5
     outputs:
       nix: ${{ steps.diff.outputs.nix }}
+      tree: ${{ steps.tree.outputs.tree }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -42,6 +43,9 @@ jobs:
           else
             echo "nix=false" >> "$GITHUB_OUTPUT"
           fi
+      - id: tree
+        name: Resolve the tree under test
+        run: echo "tree=$(git rev-parse 'HEAD^{tree}')" >> "$GITHUB_OUTPUT"
   # `nix flake check` on Linux does not evaluate darwinConfigurations, so a
   # broken macOS configuration only shows up in a real build.
   build-macos:
@@ -49,16 +53,48 @@ jobs:
     if: needs.changes.outputs.nix == 'true'
     runs-on: macos-26
     timeout-minutes: 60
+    outputs:
+      pushed: ${{ steps.cachix.outputs.pushed }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: ./.github/actions/setup-nix
         with:
-          skipPush: true
+          cachixAuthToken: ${{ secrets.CACHIX_AUTH_TOKEN }}
+          # GitHub withholds the secret from pull requests opened from forks.
+          skipPush: ${{ secrets.CACHIX_AUTH_TOKEN == '' }}
+      - id: cachix
+        name: Report whether outputs go to Cachix
+        env:
+          PUSHED: ${{ secrets.CACHIX_AUTH_TOKEN != '' }}
+        run: echo "pushed=$PUSHED" >> "$GITHUB_OUTPUT"
+      - name: Build devshell
+        run: nix develop --show-trace -c true
       - name: Build nix-darwin and home-manager configurations
         run: nix build --show-trace --no-link .#darwinConfigurations.gabi.system
+  # Not a step of build-macos: cachix-action uploads in its post step, so the
+  # outputs are only in Cachix once that job has finished.
+  record-macos-build:
+    needs: [changes, build-macos]
+    if: needs.build-macos.outputs.pushed == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Write the record
+        env:
+          TREE: ${{ needs.changes.outputs.tree }}
+        run: echo "$TREE" > tree
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: macos-build-${{ needs.changes.outputs.tree }}
+          path: tree
+          retention-days: 7
+          # A rerun of build-macos records the same tree again.
+          overwrite: true
   # The ruleset requires this job by name, so auto-merge waits for every job above.
   check:
-    needs: [lint, changes, build-macos]
+    # record-macos-build is listed only for ordering: build-nix.yml looks the
+    # record up as soon as the pull request is merged.
+    needs: [lint, changes, build-macos, record-macos-build]
     if: always()
     runs-on: ubuntu-latest
     timeout-minutes: 5

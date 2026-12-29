@@ -13,7 +13,45 @@ concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: true
 jobs:
+  find-pr-build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      actions: read
+      contents: read
+    outputs:
+      found: ${{ steps.find.outputs.found }}
+    steps:
+      - id: find
+        name: Look for a pull request build of the same tree
+        # A failed lookup must not fail the run: build-macos then builds as usual.
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          repo="repos/$GITHUB_REPOSITORY"
+          tree=$(gh api "$repo/git/commits/$GITHUB_SHA" --jq .tree.sha)
+          # Runs of fork pull requests can upload artifacts under any name.
+          run=$(gh api "$repo/actions/artifacts?name=macos-build-$tree&per_page=100" --jq '
+            [.artifacts[]
+              | select(.expired | not)
+              | .workflow_run
+              | select(.head_repository_id == .repository_id)
+              | .id] | first // empty')
+          if [ -n "$run" ]; then
+            echo "Tree $tree was built in run $run"
+            echo "found=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "No pull request build of tree $tree"
+            echo "found=false" >> "$GITHUB_OUTPUT"
+          fi
+  # Do not add a build here without adding it to build-macos in check.yml: this
+  # job is skipped when that one has already built the same tree.
   build-macos:
+    needs: find-pr-build
+    # !cancelled() keeps the build when find-pr-build itself fails.
+    if: ${{ !cancelled() && needs.find-pr-build.outputs.found != 'true' }}
     runs-on: macos-26
     timeout-minutes: 60
     steps:
