@@ -1,4 +1,6 @@
 [include]
+    path = ~/.config/git-nix/credential
+[include]
     path = ./config.local
 [core]
     editor = nvim
