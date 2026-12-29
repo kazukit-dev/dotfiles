@@ -116,6 +116,9 @@
 
       perSystem =
         { config, pkgs, ... }:
+        let
+          arbitre = pkgs.callPackage ./nix/pkgs/arbitre.nix { };
+        in
         {
           treefmt = {
             programs = {
@@ -172,6 +175,23 @@
             gitleaks dir --redact=100 --verbose --no-color --no-banner .
             touch "$out"
           '';
+
+          checks.arbitre =
+            pkgs.runCommand "arbitre"
+              {
+                nativeBuildInputs = [
+                  arbitre
+                  pkgs.shellcheck
+                ];
+              }
+              ''
+                # Not run in the store path: arbitre finds the project root by .git,
+                # which the flake source does not contain.
+                cp -r ${./.github} .github
+                mkdir .git
+                arbitre
+                touch "$out"
+              '';
 
           devShells.default = config.pre-commit.devShell;
 

@@ -4,14 +4,16 @@ on:
   schedule:
     - cron: "17 * * * *"
   workflow_dispatch:
-permissions:
-  actions: write
-  checks: read
+permissions: {}
 concurrency:
   group: ${{ github.workflow }}
 jobs:
   rerun:
     runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      actions: write
+      checks: read
     steps:
       - name: Rerun jobs that never got a runner
         env:

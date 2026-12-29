@@ -1,12 +1,15 @@
 name: Check
 on:
   pull_request:
+permissions:
+  contents: read
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: true
 jobs:
   lint:
     runs-on: ubuntu-26.04-arm
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: ./.github/actions/setup-nix
@@ -18,6 +21,7 @@ jobs:
         run: nix flake check --show-trace
   changes:
     runs-on: ubuntu-latest
+    timeout-minutes: 5
     outputs:
       nix: ${{ steps.diff.outputs.nix }}
     steps:
@@ -44,6 +48,7 @@ jobs:
     needs: changes
     if: needs.changes.outputs.nix == 'true'
     runs-on: macos-26
+    timeout-minutes: 60
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: ./.github/actions/setup-nix
@@ -56,6 +61,7 @@ jobs:
     needs: [lint, changes, build-macos]
     if: always()
     runs-on: ubuntu-latest
+    timeout-minutes: 5
     steps:
       - name: Require every job to pass
         env:

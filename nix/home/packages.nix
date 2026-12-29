@@ -16,6 +16,7 @@ let
   leaf = pkgs.writeShellScriptBin "leaf" ''
     exec ${pkgs.bun}/bin/bunx @rivolink/leaf@1.29.3 "$@"
   '';
+  arbitre = pkgs.callPackage ../pkgs/arbitre.nix { };
   quint-language-server = pkgs.callPackage ../pkgs/quint-language-server.nix { };
   tree-sitter-quint = pkgs.tree-sitter-grammars.tree-sitter-quint;
 in
@@ -101,7 +102,7 @@ in
 
         # Neovim Formatters & Linters
         shellcheck # Shell script linter
-        actionlint # GitHub Actions workflow linter
+        arbitre # GitHub Actions workflow linter
         nixfmt # Nix formatter
         stylua # Lua formatter
         typos # Source code spell checker
