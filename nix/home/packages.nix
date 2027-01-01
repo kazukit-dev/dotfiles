@@ -7,15 +7,6 @@
   ...
 }:
 let
-  czg = pkgs.writeShellScriptBin "czg" ''
-    exec ${pkgs.bun}/bin/bunx czg@1.12.0 "$@"
-  '';
-  difit = pkgs.writeShellScriptBin "difit" ''
-    exec ${pkgs.bun}/bin/bunx difit@4.0.3 "$@"
-  '';
-  leaf = pkgs.writeShellScriptBin "leaf" ''
-    exec ${pkgs.bun}/bin/bunx @rivolink/leaf@1.29.3 "$@"
-  '';
   arbitre = pkgs.callPackage ../pkgs/arbitre.nix { };
   quint-language-server = pkgs.callPackage ../pkgs/quint-language-server.nix { };
   tree-sitter-quint = pkgs.tree-sitter-grammars.tree-sitter-quint;
@@ -72,11 +63,6 @@ in
 
         # AI Tools
         ollama
-
-        # Git Tools
-        czg
-        difit
-        leaf
       ])
       ++ (with pkgs; [
         # Neovim Dependencies
