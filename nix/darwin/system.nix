@@ -5,7 +5,7 @@
   security.pam.services.sudo_local.watchIdAuth = true;
 
   system = {
-    stateVersion = 5;
+    stateVersion = 7;
     primaryUser = username;
 
     defaults = {
