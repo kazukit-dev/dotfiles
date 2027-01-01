@@ -60,6 +60,11 @@ This repository provides a declarative and reproducible development environment 
 
 Flake lock updates come from the [Update flake](.github/workflows/update-flake.yml) workflow, which applies a 7-day cooldown. Renovate handles other dependency updates.
 
+## Documentation
+
+- [Migrate from Determinate Nix to upstream Nix](docs/migrate-to-upstream-nix.md)
+- [Upgrade Nix on gabi](docs/upgrade-nix.md)
+
 ## Rex settings
 
 The [Rex skill from mizchi/skills](https://github.com/mizchi/skills/tree/main/rex)
