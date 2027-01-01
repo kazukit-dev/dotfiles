@@ -134,13 +134,15 @@ A newer Nix can change the store database schema. If an older Nix then fails wit
 - **`nix run .#switch` owns the installed Nix.** After a switch, `nix` on `PATH` and the daemon both come from `nix.package`. An imperative upgrade is temporary.
 - **macOS updates can replace nix-darwin's zsh files.** This configuration sets `programs.zsh.enable = true`, so nix-darwin manages `/etc/zshenv`, `/etc/zprofile`, and `/etc/zshrc` ([zsh module](https://github.com/nix-darwin/nix-darwin/blob/master/modules/programs/zsh/default.nix)). Nix is on `PATH` because `/etc/zshenv` sources `set-environment`, which includes `/run/current-system/sw/bin` ([environment module](https://github.com/nix-darwin/nix-darwin/blob/master/modules/environment/default.nix)). The [nix.dev `/etc/zshrc` hook](https://nix.dev/guides/troubleshooting.html) is for an unmanaged install. Appending it here changes a file nix-darwin owns.
 
-  If `nix` disappears after a macOS update, call the current system binaries directly and re-apply the configuration:
+  If `nix` disappears after a macOS update, restore `PATH` for the current shell only and re-apply the configuration. Do not edit `/etc` by hand. `nix run .#switch` starts that one `nix` binary, then the app runs `nh darwin switch`, and `nh` looks up `nix` on `PATH` ([nh darwin.rs](https://github.com/nix-community/nh/blob/master/crates/nh-darwin/src/darwin.rs)):
 
   ```sh
-  /run/current-system/sw/bin/nix run .#switch
+  cd ~/ghq/github.com/kazukit-dev/dotfiles
+  export PATH="/run/current-system/sw/bin:$PATH"
+  nix run .#switch
   ```
 
-  `/run/current-system/sw/bin/darwin-rebuild` and `/run/current-system/sw/bin/nh` work the same way. If activation stops with `Unexpected files in /etc`, inspect each listed file, move it aside, and run the switch again ([etc checks](https://github.com/nix-darwin/nix-darwin/blob/master/modules/system/etc.nix)):
+  If activation stops with `Unexpected files in /etc`, inspect each listed file, move it aside, and run the same three commands again ([etc checks](https://github.com/nix-darwin/nix-darwin/blob/master/modules/system/etc.nix)):
 
   ```sh
   sudo mv /etc/zshrc /etc/zshrc.before-nix-darwin
