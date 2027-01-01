@@ -56,8 +56,9 @@ This repository provides a declarative and reproducible development environment 
 ## Available Nix Apps
 
 - `nix run .#switch` - Build the nix-darwin and home-manager configuration, show the package diff, and apply it after you confirm (via `nh darwin switch --ask`)
-- `nix run .#update` - Update flake.lock dependencies
 - `nix run .#secrets` - Scan repository for hardcoded secrets using gitleaks
+
+Flake lock updates come from the [Update flake](.github/workflows/update-flake.yml) workflow, which applies a 7-day cooldown. Renovate handles other dependency updates.
 
 ## Rex settings
 

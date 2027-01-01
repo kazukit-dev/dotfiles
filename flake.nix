@@ -202,15 +202,6 @@
                 exec ${pkgs.nh}/bin/nh darwin switch --ask --hostname gabi .
               '';
             };
-            update = {
-              meta.description = "Update flake.lock dependencies";
-              program = pkgs.writeShellScriptBin "update" ''
-                set -e
-                echo "Updating flake.lock..."
-                nix flake update
-                echo "Done!"
-              '';
-            };
             lgtm = {
               meta.description = "Start the local Grafana OTel LGTM stack (args are passed to docker compose)";
               program = pkgs.writeShellScriptBin "lgtm" ''
