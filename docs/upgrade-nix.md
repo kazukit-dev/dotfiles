@@ -44,21 +44,40 @@ nix eval --raw .#darwinConfigurations.gabi.pkgs.nixVersions.latest.version
    darwin-rebuild --list-generations
    ```
 
-2. Choose the Nix package in `nix/darwin/default.nix`, inside the existing `nix = { … }` block.
+2. Choose the Nix package in `nix/darwin/default.nix`.
 
-   To follow nixpkgs stable (`pkgs.nix`, the default), leave `nix.package` unset. A newer stable release then arrives when the flake lock updates nixpkgs and you switch.
-
-   To install the newest series packaged in this nixpkgs:
+   That module currently takes `{ username, homedir, ... }`. Add `pkgs` to the argument set so the package expression can use it:
 
    ```nix
-   nix.package = pkgs.nixVersions.latest;
+   {
+     username,
+     homedir,
+     pkgs,
+     ...
+   }:
+   ```
+
+   To follow nixpkgs stable (`pkgs.nix`, the default), leave `package` unset. A newer stable release then arrives when the flake lock updates nixpkgs and you switch.
+
+   To install the newest series packaged in this nixpkgs, add `package` inside the existing `nix = { … }` block:
+
+   ```nix
+   nix = {
+     package = pkgs.nixVersions.latest;
+     # existing settings and optimise.automatic stay here
+   };
    ```
 
    To pin one series:
 
    ```nix
-   nix.package = pkgs.nixVersions.nix_2_36;
+   nix = {
+     package = pkgs.nixVersions.nix_2_36;
+     # existing settings and optimise.automatic stay here
+   };
    ```
+
+   The same setting can also be written at the top level of the module as `nix.package = pkgs.nixVersions.latest;`. Writing `nix.package` inside the `nix` block sets `nix.nix.package` and does not evaluate.
 
 3. Apply the configuration:
 
@@ -90,9 +109,9 @@ The client version and the daemon `Version:` line should match the package you s
 
 ## Roll back
 
-Revert the `nix.package` change (or check out the previous commit) and run `nix run .#switch` again.
+The durable way to undo a Nix upgrade is to revert the configuration and apply it again. Revert the `package` change, and revert `flake.lock` if that update is what brought in the new `pkgs.nix`, then run `nix run .#switch`. `git revert` of those commits is enough.
 
-To return to the previous system generation without rebuilding:
+A generation rollback switches the running system back immediately:
 
 ```sh
 sudo darwin-rebuild --rollback
@@ -106,17 +125,25 @@ sudo darwin-rebuild --switch-generation N
 
 `darwin-rebuild --help` lists these flags ([darwin-rebuild.sh](https://github.com/nix-darwin/nix-darwin/blob/master/pkgs/nix-tools/darwin-rebuild.sh)). `nh darwin`, which `nix run .#switch` uses, does not replace rollback.
 
+A generation rollback restores the previous system generation as a whole: Nix, `/etc`, launchd services, and the rest of that generation. It leaves `nix/darwin/default.nix` and `flake.lock` on the newer revision. The next `nix run .#switch` therefore installs the new Nix again unless you also revert the configuration.
+
 A newer Nix can change the store database schema. If an older Nix then fails with a schema error, dump and reload the database as described in [nix.dev troubleshooting](https://nix.dev/guides/troubleshooting.html). The [Nix upgrade notes](https://nix.dev/manual/nix/2.36/installation/upgrading.html) warn about the same schema change.
 
 ## Gotchas
 
 - **`nix run .#switch` owns the installed Nix.** After a switch, `nix` on `PATH` and the daemon both come from `nix.package`. An imperative upgrade is temporary.
-- **macOS updates can overwrite `/etc/zshrc`.** The installer puts the Nix `PATH` hook there. If `nix` disappears after a macOS update, restore the hook from [nix.dev troubleshooting](https://nix.dev/guides/troubleshooting.html) and open a new shell:
+- **macOS updates can replace nix-darwin's zsh files.** This configuration sets `programs.zsh.enable = true`, so nix-darwin manages `/etc/zshenv`, `/etc/zprofile`, and `/etc/zshrc` ([zsh module](https://github.com/nix-darwin/nix-darwin/blob/master/modules/programs/zsh/default.nix)). Nix is on `PATH` because `/etc/zshenv` sources `set-environment`, which includes `/run/current-system/sw/bin` ([environment module](https://github.com/nix-darwin/nix-darwin/blob/master/modules/environment/default.nix)). The [nix.dev `/etc/zshrc` hook](https://nix.dev/guides/troubleshooting.html) is for an unmanaged install. Appending it here changes a file nix-darwin owns.
+
+  If `nix` disappears after a macOS update, call the current system binaries directly and re-apply the configuration:
 
   ```sh
-  if [ -e '/nix/var/nix/profiles/default/etc/profile.d/nix-daemon.sh' ]; then
-    . '/nix/var/nix/profiles/default/etc/profile.d/nix-daemon.sh'
-  fi
+  /run/current-system/sw/bin/nix run .#switch
+  ```
+
+  `/run/current-system/sw/bin/darwin-rebuild` and `/run/current-system/sw/bin/nh` work the same way. If activation stops with `Unexpected files in /etc`, inspect each listed file, move it aside, and run the switch again ([etc checks](https://github.com/nix-darwin/nix-darwin/blob/master/modules/system/etc.nix)):
+
+  ```sh
+  sudo mv /etc/zshrc /etc/zshrc.before-nix-darwin
   ```
 
 - **Old generations are garbage-collected.** `programs.nh.clean` keeps generations from the last 14 days. Roll back before that window closes if you need the previous Nix.
