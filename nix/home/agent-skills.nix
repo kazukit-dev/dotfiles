@@ -111,23 +111,30 @@
             { original, ... }:
             let
               installInstructions = ''
-                Make sure the CLI is up to date before running commands:
+                The commands below use `ctx7`. Before the first one, run `type -a ctx7 pnpm bunx npx node` on its own and read the paths. A repository can put its own programs first on PATH, for example in `node_modules/.bin`, so use only absolute paths outside the repository.
+
+                A path that leads into the repository through a link also counts as inside it. Run `/bin/realpath` (or `/usr/bin/realpath`) on the path you will use and on the first `node`. If the path is a script, as pnpm installs `ctx7`, read it and check the file it runs the same way. If the system does not have these commands, make the same checks with its own, such as `Get-Command -All` and `Get-Item` in PowerShell. A missing check command is not a reason to skip the lookup.
+
+                1. If `ctx7` has such a path, run that path in place of `ctx7`.
+                2. Otherwise, run the project's package manager by its path: `<path to pnpm> dlx ctx7@latest` for pnpm, `<path to bunx> ctx7@latest` for Bun, or `<path to npx> ctx7@latest` for other projects.
+
+                If the command you need has no such path, or the first `node` is inside the repository, do not run it. Tell the user why.
+
+                Package managers also read project settings that can run code from the repository. If you have a sandbox, always run the second way inside it. Only the first way may run outside it, even if other setup instructions say to run or retry ctx7 commands outside the sandbox.
+
+                Run the commands from the project directory. If an installed `ctx7` reports an unknown command or option, it is out of date: run that command the second way. If the project refuses a package manager, use the one it requires. Do not change to another directory to avoid the restriction.
+
+                Optionally install `ctx7` globally:
 
                 ```bash
                 npm install -g ctx7@latest
-                ```
-
-                Or run directly without installing:
-
-                ```bash
-                npx ctx7@latest <command>
                 ```
               '';
               nixManagedInstructions = ''
                 The CLI is managed by Nix in this dotfiles repository. Use the
                 `ctx7` executable from the user's environment; do not install or
-                run it with `npm install -g`, `npx`, `pnpm dlx`, or similar
-                package-runner commands.
+                run it with `npm install -g`, `npx`, `pnpm dlx`, `bunx`, or
+                similar package-runner commands.
 
                 ```bash
                 ctx7 <command>
@@ -135,20 +142,10 @@
               '';
             in
             if !lib.hasInfix installInstructions original then
-              throw "agent-skills: the upstream context7-cli SKILL.md no longer contains the paragraph that installs ctx7 with npm install -g / npx. Review the context7-cli transform in nix/home/agent-skills.nix."
+              throw "agent-skills: the upstream context7-cli SKILL.md no longer contains the paragraph that locates or installs ctx7 with package managers. Review the context7-cli transform in nix/home/agent-skills.nix."
             else
               ''
-                ${builtins.replaceStrings
-                  [
-                    installInstructions
-                    "npx ctx7@latest "
-                  ]
-                  [
-                    nixManagedInstructions
-                    "ctx7 "
-                  ]
-                  original
-                }
+                ${builtins.replaceStrings [ installInstructions ] [ nixManagedInstructions ] original}
               '';
         };
       };
